@@ -1,10 +1,11 @@
 package geminiweb
 
 import (
-	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/MoeForge/moego/json"
 )
 
 func TestQuestion(t *testing.T) {
@@ -21,7 +22,7 @@ func TestQuestion(t *testing.T) {
 		{`"請說明 gw: 用法"`, "", false},
 		{`"Gemini Web："`, "", true},
 	} {
-		if got, ok := question([]byte(tc.raw)); got != tc.want || ok != tc.match {
+		if got, ok := question(request{Input: []byte(tc.raw)}); got != tc.want || (ok == "explicit") != tc.match {
 			t.Errorf("%s => %q %v", tc.raw, got, ok)
 		}
 	}
@@ -61,5 +62,58 @@ func TestSSE(t *testing.T) {
 	}
 	if len(events) != 9 || events[4]["delta"] != answer || events[8]["type"] != "response.completed" {
 		t.Fatal(events)
+	}
+}
+
+func TestAutomatic(t *testing.T) {
+	t.Setenv("CLIPROXY_GW_AUTO", "1")
+	for _, s := range []string{"什麼是光合作用？", "What is photosynthesis?", "聯發科最近一次財報，評估今年 EPS", "幫我查台積電最新消息", "搜尋日本央行利率決議", "研究聯發科近況"} {
+		raw, _ := json.Marshal(s)
+		if prompt, mode := question(request{Input: raw}); mode != "auto" || !strings.HasSuffix(prompt, s) {
+			t.Errorf("missed %s", s)
+		}
+	}
+	for _, s := range []string{"/medium 什麼是光合作用？", "nogw: 什麼是光合作用？", "查詢我的持股", "搜尋公司內部財報", "查詢銀行帳號", "搜尋 https://example.org", "搜尋 /etc/hosts", "查詢附件最新消息", "查詢 TradingView 圖表", "研究專案架構", "搜尋 token abc", "搜尋 0912345678", "查台積電並且修改程式", "搜尋 A@B.com", "搜尋 foo\nbar", "那今年呢？", "查詢上面的新聞", "what is my name?", "什麼是 CLIProxyAPI", "摘要這篇文章", "請幫我規劃架構", "查詢後部署", "查詢密碼", "這家公司最新消息", "查詢" + strings.Repeat("字", 90)} {
+		raw, _ := json.Marshal(s)
+		if _, mode := question(request{Input: raw}); mode != "" {
+			t.Errorf("unexpected route %s", s)
+		}
+	}
+	t.Setenv("CLIPROXY_GW_AUTO", "0")
+	if _, mode := question(request{Input: []byte(`"什麼是光合作用？"`)}); mode != "" {
+		t.Fatal(mode)
+	}
+	if _, mode := question(request{Input: []byte(`"gw: test"`)}); mode != "explicit" {
+		t.Fatal(mode)
+	}
+}
+
+func TestAutomaticEnvelope(t *testing.T) {
+	t.Setenv("CLIPROXY_GW_AUTO", "1")
+	const user = `{"role":"user","content":[{"type":"input_text","text":"什麼是光合作用？"}]}`
+	const plan = `{"role":"developer","content":[{"type":"input_text","text":"<collaboration_mode># Plan Mode</collaboration_mode>"}]}`
+	for _, raw := range []string{
+		`{"input":[` + plan + `,` + user + `]}`,
+		`{"input":[` + user + `,{"type":"function_call_output","output":"private"}]}`,
+		`{"input":[{"role":"user","content":[{"type":"input_text","text":"什麼是光合作用？"},{"type":"input_image"}]}]}`,
+		`{"input":[` + user + `],"previous_response_id":"resp_1"}`,
+		`{"input":[` + user + `],"tool_choice":"required"}`,
+		`{"input":[` + user + `],"reasoning":{"effort":"xhigh"}}`,
+	} {
+		var req request
+		if err := json.Unmarshal([]byte(raw), &req); err != nil {
+			t.Fatal(err)
+		}
+		if _, mode := question(req); mode != "" {
+			t.Error(raw)
+		}
+	}
+	var req request
+	raw := `{"input":[` + plan + `,{"role":"assistant","content":"private"},{"role":"developer","content":"<collaboration_mode>Default</collaboration_mode>"},` + user + `],"tool_choice":"auto","reasoning":{"effort":"medium"}}`
+	if err := json.Unmarshal([]byte(raw), &req); err != nil {
+		t.Fatal(err)
+	}
+	if prompt, mode := question(req); mode != "auto" || prompt != "請用繁體中文（台灣）簡明回答。\n什麼是光合作用？" {
+		t.Fatal(prompt, mode)
 	}
 }

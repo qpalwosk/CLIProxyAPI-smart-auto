@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -13,11 +12,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/MoeForge/moego/json"
+	"github.com/MoeForge/moego/regexp"
 	"github.com/google/uuid"
 )
 
@@ -31,38 +31,64 @@ var sensitive = regexp.MustCompile(`(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?
 var slot = make(chan struct{}, 1)
 
 type request struct {
-	Model  string
-	Stream bool
-	Input  json.RawMessage
+	Model        string
+	Stream       bool
+	Input        json.RawMessage
+	Previous     string          `json:"previous_response_id"`
+	ToolChoice   json.RawMessage `json:"tool_choice"`
+	Reasoning    struct{ Effort string }
+	Instructions string
 }
 type message struct {
 	Role, Type string
 	Content    json.RawMessage
 }
 
-func question(raw json.RawMessage) (string, bool) {
+func question(req request) (string, string) {
+	raw := req.Input
+	plan := planMode(req.Instructions)
 	var text string
 	extra := false
 	if json.Unmarshal(raw, &text) != nil {
 		var items []json.RawMessage
 		if json.Unmarshal(raw, &items) != nil {
-			return "", false
+			return "", ""
+		}
+		for i := len(items) - 1; i >= 0; i-- {
+			if !bytes.Contains(items[i], []byte("collaboration_mode")) {
+				continue
+			}
+			var m message
+			if json.Unmarshal(items[i], &m) == nil && m.Role == "developer" {
+				var parts []struct{ Text string }
+				var mode string
+				if json.Unmarshal(m.Content, &mode) != nil {
+					_ = json.Unmarshal(m.Content, &parts)
+					for _, p := range parts {
+						mode += p.Text
+					}
+				}
+				if strings.Contains(mode, "<collaboration_mode>") {
+					plan = planMode(mode)
+					break
+				}
+			}
 		}
 		for i := len(items) - 1; i >= 0; i-- {
 			var item message
 			if json.Unmarshal(items[i], &item) != nil || (item.Type != "" && item.Type != "message") {
-				return "", false
+				return "", ""
 			}
 			if item.Role == "developer" || item.Role == "system" {
 				continue
 			}
 			if item.Role != "user" {
-				return "", false
+				return "", ""
 			}
 			if json.Unmarshal(item.Content, &text) != nil {
 				var parts []struct{ Type, Text string }
 				if json.Unmarshal(item.Content, &parts) != nil {
-					return "", false
+					return "", ""
 				}
 				for _, p := range parts {
 					if p.Type == "input_text" {
@@ -77,13 +103,16 @@ func question(raw json.RawMessage) (string, bool) {
 	}
 	match := prefix.FindStringIndex(text)
 	if match == nil {
-		return "", false
+		if extra || plan || !automatic(req, text) {
+			return "", ""
+		}
+		return "請用繁體中文（台灣）簡明回答。\n" + strings.TrimSpace(text), "auto"
 	}
 	prompt := strings.TrimSpace(text[match[1]:])
 	if extra || utf8.RuneCountInString(prompt) > 8000 || sensitive.MatchString(prompt) {
-		return "", true
+		return "", "explicit"
 	}
-	return prompt, true
+	return prompt, "explicit"
 }
 
 func ask(ctx context.Context, prompt string) string {
@@ -143,17 +172,22 @@ func Handle(w http.ResponseWriter, r *http.Request, raw []byte) bool {
 	if json.Unmarshal(raw, &req) != nil || req.Model != "smart-auto" {
 		return false
 	}
-	prompt, ok := question(req.Input)
-	if !ok {
+	prompt, mode := question(req)
+	if mode == "" {
 		return false
 	}
 	w.Header().Set("X-Local-Route", "gemini-web")
+	w.Header().Set("X-Local-Route-Mode", mode)
 	w.Header().Set("Cache-Control", "no-store")
 	reply := func() string {
 		if prompt == "" {
 			return "Gemini Web 未送出。請在 gw: 後提供單一公開純文字問題，限 8000 字，請勿包含密碼或金鑰。"
 		}
-		return ask(r.Context(), prompt)
+		answer := ask(r.Context(), prompt)
+		if mode == "auto" {
+			return "**Gemini Web**\n\n" + answer
+		}
+		return answer
 	}
 	respond(w, req.Stream, reply)
 	return true
