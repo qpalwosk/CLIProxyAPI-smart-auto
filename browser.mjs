@@ -7,11 +7,41 @@ export const home='https://gemini.google.com/app';
 const editor='.ql-editor[contenteditable="true"]:visible';
 const turn='model-response, [data-message-author-role="model"]';
 const busy='.send-button.stop, button[data-test-id="stop-button"], button[aria-label*="Stop generating" i], button[aria-label*="停止生成"], button[aria-label*="停止回覆"]';
+export const mode=process.env.GEMINI_WEB_BROWSER ?? 'isolated';
+async function shared(fn){
+ const browser=await chromium.connectOverCDP('http://127.0.0.1:9222',{noDefaults:true,timeout:6000})
+   .catch(()=>{throw Error('cdp-unavailable')});
+ let session,targetId;
+ try{
+  const ctx=browser.contexts()[0];
+  const existing=new Set(ctx.pages());
+  session=await browser.newBrowserCDPSession();
+  ({targetId}=await session.send('Target.createTarget',{url:'about:blank',background:true}));
+  const deadline=Date.now()+5000;
+  while(Date.now()<deadline){
+   for(const page of ctx.pages()){
+    if(existing.has(page))continue;
+    existing.add(page);
+    const probe=await ctx.newCDPSession(page);
+    const {targetInfo}=await probe.send('Target.getTargetInfo').finally(()=>probe.detach());
+    if(targetInfo.targetId===targetId)return await visit(page,fn);
+   }
+   await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  throw Error('target-unavailable');
+ }finally{
+  try{if(targetId)await session.send('Target.closeTarget',{targetId})}
+  finally{await browser.close()} // connectOverCDP disconnects the client only.
+ }
+}
 export async function chrome(fn){
+ if(mode==='shared')return shared(fn);
+ if(mode!=='isolated')throw Error('invalid-mode');
  await mkdir(profile,{recursive:true,mode:0o700});
  const ctx=await chromium.launchPersistentContext(profile,{channel:'chrome',headless:true,chromiumSandbox:true,timeout:15000});
- try{
- const page=await ctx.newPage();
+ try{return await visit(await ctx.newPage(),fn)}finally{await ctx.close()}
+}
+async function visit(page,fn){
  await page.goto(home,{waitUntil:'domcontentloaded',timeout:25000});
  await page.locator(editor).first().waitFor({timeout:12000}).catch(()=>{});
  const google=()=>new URL(page.url()).origin==='https://gemini.google.com';
@@ -19,7 +49,7 @@ export async function chrome(fn){
  await page.waitForTimeout(2500);
  const guest=await page.locator('a[href*="accounts.google.com/ServiceLogin"], a[href*="accounts.google.com/signin"]').count()>0;
  return await fn(page,{ready,guest},google);
- } finally{await ctx.close()}
+
 }
 export async function ask(page,prompt,google){
  if(!google()||await page.locator(turn).count())throw Error('not-new');
