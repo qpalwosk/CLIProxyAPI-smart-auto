@@ -1,6 +1,6 @@
 # Smart Auto 1.3.0
 
-這個分支以 CLIProxyAPI v8.1.27 為基礎。所有自訂程式與測試都放在 `cmd/smart-auto`。外掛在代理程序內執行，不需另一個路由服務。T3 可同時保留原生直連與代理兩個 Provider。
+這個分支以 CLIProxyAPI v8.1.27 為基礎。調度外掛與測試位於 `cmd/smart-auto`。Gemini Web 直通功能位於 `internal/geminiweb`，由 Responses HTTP 處理器呼叫。外掛在代理程序內執行，不需另一個路由服務。T3 可同時保留原生直連與代理兩個 Provider。
 
 ## 2026-12-15 變更紀錄
 
@@ -37,3 +37,16 @@ rmdir "$stage"
 上述步驟假設已安裝相容的 CLIProxyAPI。啟用外掛並把外掛目錄指向 `smart-plugins`，將 `plugins.configs.smart-auto.enabled` 設為 `true`。原機使用 `launchctl kickstart -k "gui/$(id -u)/local.cliproxyapi"` 重啟。用 `agy usage` 比對服務紀錄的 `source=agy`。回復時先把備份複製到暫存檔，再用 `mv` 取代外掛並重啟。
 
 T3 的代理 Provider 連到本機 `127.0.0.1:8317`，需在本機模型清單加入上述兩個虛擬模型。OAuth、金鑰、T3 個人設定、對話紀錄與編譯產物均未納入本次提交。換機時須另行登入及設定。
+
+## Gemini Web 直通模式
+
+本機 `smart-auto` 透過已驗證的 `POST /v1/responses` 使用。訊息以 `gw:`、`Gemini Web：` 或 `Gemini Web demo:` 開頭即可。僅限公開純文字，每次開新對話，最多 8000 字。只傳送前綴後的問題給 Google，請勿提供機密。常見密鑰格式會被擋下，無法偵測所有個資。Google 可能保留問題。網頁回答與網址未經驗證。
+
+代理直接回傳網頁回答，略過模型路由與二次摘要。`X-Local-Route` 為 `gemini-web`，usage 的零只代表這次未呼叫代理上游模型。其他回合若攜帶先前回答，仍可能計入輸入。沒有前綴、手動指定模型、非本機或非 Responses HTTP 請求仍走原本流程。連線或送出失敗不會自動轉交其他模型。建議在獨立對話連續使用直通模式。
+
+本機須有 `~/.t3/tools/gemini-web/browser.mjs` 與已安裝的相依套件，Chrome 使用 `127.0.0.1:9222`。主程式須另外編譯，預設未設定 NodePath 時此功能停用。
+
+```sh
+go test ./internal/geminiweb ./cmd/smart-auto ./sdk/api/handlers/openai
+go build -ldflags '-X main.Version=v8.1.27-local-gw -X github.com/router-for-me/CLIProxyAPI/v8/internal/geminiweb.NodePath=/opt/homebrew/bin/node' -o cli-proxy-api-gw ./cmd/server
+```
