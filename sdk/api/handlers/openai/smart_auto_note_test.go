@@ -9,9 +9,9 @@ import (
 
 func TestSmartAutoRouteLabel(t *testing.T) {
 	for model, want := range map[string]string{
-		"gpt-6.3-astra(xhigh)":        "🧭 Smart Auto → Astra（gpt-6.3-astra） · reasoning: xhigh",
-		"gemini-4-neon-xhigh(medium)": "🧭 Smart Auto → Neon（gemini-4-neon-xhigh） · reasoning: medium",
-		"claude-opus-5-5":             "🧭 Smart Auto → Opus（claude-opus-5-5） · reasoning: default",
+		"gpt-6.3-astra(xhigh)":        "🧭 Smart Auto → Astra · reasoning: xhigh",
+		"gemini-4-neon-xhigh(medium)": "🧭 Smart Auto → Neon · reasoning: medium",
+		"claude-opus-5-5":             "🧭 Smart Auto → Opus · reasoning: default",
 		"":                            "",
 	} {
 		if got := smartAutoRouteLabel(model); got != want {

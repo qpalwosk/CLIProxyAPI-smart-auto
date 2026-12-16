@@ -57,6 +57,6 @@ go build -ldflags '-X main.Version=v8.1.27-local-gw-auto -X github.com/router-fo
 
 ## 思考過程標示與重試改派
 
-`smart-auto`／`smart-review` 的 Responses 串流會在開頭插入一段推理摘要，例如 `🧭 Smart Auto → Astra（gpt-6.3-astra） · reasoning: xhigh`，Gemini Web 直通則顯示 `Gemini Web · reasoning: none（0 token）`。這段摘要的 ID 以 `rs_smartauto_` 開頭，客戶端下一回合送回時，代理會先移除，不會轉送上游。
+`smart-auto`／`smart-review` 的 Responses 串流會在開頭插入一段推理摘要，例如 `🧭 Smart Auto → Astra · reasoning: xhigh`（只顯示暱稱，避免模型 ID 中的 xhigh 字樣與實際 reasoning 混淆），Gemini Web 直通則顯示 `Gemini Web · reasoning: none（0 token）`。這段摘要的 ID 以 `rs_smartauto_` 開頭，客戶端下一回合送回時，代理會先移除，不會轉送上游。
 
 同一對話在兩分鐘內送出完全相同的請求，視為客戶端重試失敗的請求（例如上游 429 或本機冷卻）。外掛會讓原模型暫停一分鐘，並改派其他可用模型，避免一直黏著被限流的模型。

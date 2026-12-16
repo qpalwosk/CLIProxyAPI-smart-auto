@@ -19,7 +19,7 @@ func isSmartAutoModel(model string) bool {
 }
 
 // smartAutoRouteLabel builds a one-line notice such as
-// "🧭 Smart Auto → Astra（gpt-6.3-astra）· reasoning: xhigh".
+// "🧭 Smart Auto → Astra · reasoning: xhigh".
 func smartAutoRouteLabel(model string) string {
 	model = strings.TrimSpace(model)
 	if model == "" {
@@ -32,7 +32,9 @@ func smartAutoRouteLabel(model string) string {
 	name := id
 	for _, nick := range []string{"astra", "opus", "neon", "terra", "hydrogen", "sonnet", "haiku", "fable"} {
 		if strings.Contains(strings.ToLower(id), nick) {
-			name = strings.ToUpper(nick[:1]) + nick[1:] + "（" + id + "）"
+			// The model ID may contain a tier word such as "xhigh"; show only the
+			// nickname so the effort below is the single source of truth.
+			name = strings.ToUpper(nick[:1]) + nick[1:]
 			break
 		}
 	}
