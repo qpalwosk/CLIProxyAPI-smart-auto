@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -214,10 +215,12 @@ func TestQuotaChangesSelection(t *testing.T) {
 	observe := func(i int, headers http.Header) {
 		r.observe(api.UsageRecord{Provider: c[i].Provider, Model: c[i].Models[0], AuthIndex: c[i].AuthIndex, ResponseHeaders: headers})
 	}
+	turns := 0
 	choose := func(sid, provider string) {
 		t.Helper()
 		r.seq = 0 // Keep the tie-breaker and the task identical.
-		got := r.choose(request(`{"input":"開發"}`, sid), c, f)
+		turns++   // A new turn never repeats the previous request body.
+		got := r.choose(request(fmt.Sprintf(`{"input":"開發 %d"}`, turns), sid), c, f)
 		if got.Target != provider {
 			t.Fatalf("session %s got %+v, want %s", sid, got, provider)
 		}
@@ -250,5 +253,19 @@ func TestQuotaThreshold(t *testing.T) {
 				t.Errorf("%s used %s%% got %+v", c[i].Provider, tc.codex, got)
 			}
 		}
+	}
+}
+
+func TestRetryAvoidsFailedModel(t *testing.T) {
+	c, f := fixture()
+	r := newRouter()
+	body := `{"input":"實作功能"}`
+	first := r.choose(request(body, "retry"), c, f)
+	second := r.choose(request(body, "retry"), c, f)
+	if !first.Handled || !second.Handled || first.TargetModel == second.TargetModel {
+		t.Fatalf("retry stayed on %s", second.TargetModel)
+	}
+	if third := r.choose(request(`{"input":"實作另一個功能"}`, "retry"), c, f); third.TargetModel == first.TargetModel {
+		t.Fatalf("blocked model reused: %s", third.TargetModel)
 	}
 }

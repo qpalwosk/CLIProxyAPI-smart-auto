@@ -1008,6 +1008,7 @@ func (h *OpenAIResponsesAPIHandler) Responses(c *gin.Context) {
 		return
 	}
 
+	rawJSON = stripSmartAutoNotes(rawJSON)
 	if geminiweb.Handle(c.Writer, c.Request, rawJSON) {
 		return
 	}
@@ -1036,6 +1037,7 @@ func (h *OpenAIResponsesAPIHandler) Compact(c *gin.Context) {
 		return
 	}
 
+	rawJSON = stripSmartAutoNotes(rawJSON)
 	doc := ojson.NewDoc(rawJSON)
 	orphanChanged := h.prepareCodexOrphanDelegationDoc(c, doc)
 	toolOutputChanged := translatorcommon.SanitizeOrphanResponsesToolOutputsDoc(doc)
@@ -1125,6 +1127,10 @@ func (h *OpenAIResponsesAPIHandler) handleStreamingResponse(c *gin.Context, rawJ
 	modelName := strings.Clone(ojson.GetBytesNoCopy(rawJSON, "model").String())
 	deliveryCtx, finishDelivery := usage.WithStreamDelivery(context.Background())
 	defer finishDelivery(context.Canceled)
+	var routeNote *handlers.RouteNote
+	if isSmartAutoModel(modelName) {
+		deliveryCtx, routeNote = handlers.WithRouteNote(deliveryCtx)
+	}
 	cliCtx, cancelExecution := h.GetContextWithCancel(h, c, deliveryCtx)
 	cliCancel := func(err error) {
 		finishDelivery(err)
@@ -1292,6 +1298,9 @@ func (h *OpenAIResponsesAPIHandler) handleStreamingResponse(c *gin.Context, rawJ
 			stopKeepAlive()
 			stopWaitKeepAlive()
 			commitSSE()
+			if _, routed := routeNote.Get(); routed != "" && framer.terminalEvent == "" && smartAutoNoteInsertable(initialOutput.Bytes()) {
+				initialOutput.Write(smartAutoNoteSSE(smartAutoRouteLabel(routed)))
+			}
 			if errWrite := writeResponsesSSEChunk(c.Writer, initialOutput.Bytes()); errWrite != nil {
 				cliCancel(errWrite)
 				return

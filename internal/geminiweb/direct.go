@@ -219,17 +219,34 @@ func respond(w http.ResponseWriter, stream bool, reply func() string) {
 		send("created", obj{"response": res})
 		send("in_progress", obj{"response": res})
 	}
+	if stream {
+		// Same notice and ID prefix as the smart-auto route note in sdk/api/handlers/openai,
+		// so the item is stripped when the client sends it back.
+		note := "🧭 Smart Auto → Gemini Web · reasoning: none（0 token）"
+		rid := "rs_smartauto_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+		summary := obj{"type": "summary_text", "text": note}
+		send("output_item.added", obj{"output_index": 0, "item": obj{"id": rid, "type": "reasoning", "summary": []any{}}})
+		send("reasoning_summary_part.added", obj{"output_index": 0, "item_id": rid, "summary_index": 0, "part": obj{"type": "summary_text", "text": ""}})
+		send("reasoning_summary_text.delta", obj{"output_index": 0, "item_id": rid, "summary_index": 0, "delta": note})
+		send("reasoning_summary_text.done", obj{"output_index": 0, "item_id": rid, "summary_index": 0, "text": note})
+		send("reasoning_summary_part.done", obj{"output_index": 0, "item_id": rid, "summary_index": 0, "part": summary})
+		send("output_item.done", obj{"output_index": 0, "item": obj{"id": rid, "type": "reasoning", "summary": []any{summary}}})
+	}
 	text := reply()
+	idx := 0
+	if stream {
+		idx = 1
+	}
 	part := obj{"type": "output_text", "text": "", "annotations": []any{}}
-	send("output_item.added", obj{"output_index": 0, "item": item})
-	send("content_part.added", obj{"output_index": 0, "item_id": mid, "content_index": 0, "part": part})
-	send("output_text.delta", obj{"output_index": 0, "item_id": mid, "content_index": 0, "delta": text})
-	send("output_text.done", obj{"output_index": 0, "item_id": mid, "content_index": 0, "text": text})
+	send("output_item.added", obj{"output_index": idx, "item": item})
+	send("content_part.added", obj{"output_index": idx, "item_id": mid, "content_index": 0, "part": part})
+	send("output_text.delta", obj{"output_index": idx, "item_id": mid, "content_index": 0, "delta": text})
+	send("output_text.done", obj{"output_index": idx, "item_id": mid, "content_index": 0, "text": text})
 	part["text"] = text
-	send("content_part.done", obj{"output_index": 0, "item_id": mid, "content_index": 0, "part": part})
+	send("content_part.done", obj{"output_index": idx, "item_id": mid, "content_index": 0, "part": part})
 	item["status"] = "completed"
 	item["content"] = []any{part}
-	send("output_item.done", obj{"output_index": 0, "item": item})
+	send("output_item.done", obj{"output_index": idx, "item": item})
 	res["output"] = []any{item}
 	res["status"] = "completed"
 	res["usage"] = obj{"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}

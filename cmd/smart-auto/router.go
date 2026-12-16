@@ -41,6 +41,10 @@ type binding struct {
 	model string
 	job   task
 	until time.Time
+	// body and sent identify the last routed request. An identical request
+	// from the same session means the client is retrying a failure.
+	body [32]byte
+	sent time.Time
 }
 type health struct {
 	quality, speed float64
@@ -97,7 +101,7 @@ func loadRouter(path string) *router {
 		var key [32]byte
 		if b, err := hex.DecodeString(k); err == nil && len(b) == 32 && v.Until.After(now) {
 			copy(key[:], b)
-			r.sessions[key] = binding{v.Model, task{v.Kind, v.Effort, v.Lite}, v.Until}
+			r.sessions[key] = binding{model: v.Model, job: task{v.Kind, v.Effort, v.Lite}, until: v.Until}
 		}
 	}
 	return r
@@ -460,6 +464,20 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 	if !old.until.After(now) {
 		old = binding{}
 	}
+	// Local cooldown rejections (for example 429 from a cooling model) may not
+	// produce usage records, so a quick identical retry is the only failure signal.
+	body := sha256.Sum256(req.Body)
+	retry := old.model != "" && old.body == body && now.Sub(old.sent) < 2*time.Minute
+	if retry {
+		h, ok := r.stats[old.model]
+		if !ok {
+			h = health{quality: 1, speed: .5}
+		}
+		h.quality *= .75
+		h.blocked = now.Add(time.Minute)
+		r.stats[old.model] = h
+		log.Printf("smart-auto retry detected, avoiding model=%s for 1m", old.model)
+	}
 	if req.RequestedModel == "smart-review" || t.plan {
 		j = task{"plan-review", "xhigh", false}
 	} else if old.model != "" && text == "" && !t.extra {
@@ -476,7 +494,7 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 	}
 	// An ongoing tool chain stays on the same model. A full history can be
 	// promoted off a research-only model if the task has turned into work.
-	lockModel := cont && old.model != ""
+	lockModel := cont && old.model != "" && !retry
 	if text != "" && old.job.lite && !j.lite && slices.ContainsFunc(pool, func(p target) bool { return p.id == old.model && p.lite }) {
 		lockModel = false
 	}
@@ -570,7 +588,7 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 			}
 			delete(r.sessions, oldest)
 		}
-		r.sessions[key] = binding{pick.id, j, now.Add(12 * time.Hour)}
+		r.sessions[key] = binding{model: pick.id, job: j, until: now.Add(12 * time.Hour), body: body, sent: now}
 		if err := r.save(now); err != nil {
 			log.Printf("smart-auto session save failed: %v", err)
 		}

@@ -60,7 +60,7 @@ func TestSSE(t *testing.T) {
 			events = append(events, e)
 		}
 	}
-	if len(events) != 9 || events[4]["delta"] != answer || events[8]["type"] != "response.completed" {
+	if len(events) != 15 || !strings.HasPrefix(events[4]["delta"].(string), "🧭 Smart Auto → Gemini Web") || events[10]["delta"] != answer || events[14]["type"] != "response.completed" {
 		t.Fatal(events)
 	}
 }
