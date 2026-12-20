@@ -40,7 +40,11 @@ T3 的代理 Provider 連到本機 `127.0.0.1:8317`，需在本機模型清單�
 
 ## Gemini Web 直通模式
 
-本機 `smart-auto` 透過已驗證的 `POST /v1/responses` 使用。手動直通可用 `gw:`、`Gemini Web：` 或 `Gemini Web demo:` 開頭。僅限公開純文字，每次開新對話，最多 8000 字。只傳送前綴後的問題給 Google，請勿提供機密。常見密鑰格式會被擋下，無法偵測所有個資。Google 可能保留問題。網頁回答與網址未經驗證。
+本機 `smart-auto` 透過已驗證的 `POST /v1/responses` 使用。手動直通可用 `gw:`、`Gemini Web：` 或 `Gemini Web demo:` 開頭。僅限公開純文字，每次最多 8000 字。只傳送前綴後的問題給 Google，請勿提供機密。常見密鑰格式會被擋下，無法偵測所有個資。Google 可能保留問題。網頁回答與網址未經驗證。
+
+同一個 T3 對話的手動與自動直通會共用一串 Gemini Web 對話。每次只傳新問題，Gemini 會看到該串先前的訊息。追問請加 `gw:`，例如 `gw: 那桃園呢？`。`gw: /status` 查本機綁定，`gw: /reset` 解除當前綁定，下一次從新對話開始。兩個指令都不送 Google，也不會刪除 Google 上的紀錄。原對話失效時請確認 Chrome 登入帳號或重設。
+
+macOS 透過 `/usr/bin/sqlite3` 唯讀查詢 `~/.t3/userdata/statev2.sqlite`，以 Codex Thread-Id 對應 T3 對話。找不到對應時沿用客戶端工作階段，缺少識別碼則只做單次查詢。資料庫查詢錯誤或對應不唯一時停止送出。`~/Library/Application Support/CLIProxyAPI/gemini-sessions` 以認證及對話識別碼的雜湊為檔名，只存 Gemini 對話代碼。換 API 金鑰會有獨立綁定。
 
 代理直接回傳網頁回答，略過模型路由與二次摘要。`X-Local-Route` 為 `gemini-web`，usage 的零只代表這次未呼叫代理上游模型。其他回合若攜帶先前回答，仍可能計入輸入。手動指定模型、非本機或非 Responses HTTP 請求仍走原本流程。連線或送出失敗不會自動轉交其他模型。建議在獨立對話連續使用直通模式。
 
@@ -48,7 +52,7 @@ T3 的代理 Provider 連到本機 `127.0.0.1:8317`，需在本機模型清單�
 
 自動模式不附歷史、附件、工具輸出或系統訊息。偵測到規劃模式、工具續接、指定工具、常見私人資訊或上下文指涉時保留原調度。句型判斷可能誤判，敏感任務請用 `nogw:` 開頭跳過直通（原代理仍會處理，可能選到 Neon 或 Hydrogen）。Codex 預設送出 medium，與手選 medium 無法區分，明確要求一般開發可用 `/medium`。其他非空 effort 會跳過自動直通。服務環境設定 `CLIPROXY_GW_AUTO=0` 並重啟可只保留手動直通。
 
-本儲存庫包含 [Gemini Web 配套原始碼](../../tools/gemini-web/README.md)。換機時將 `tools/gemini-web` 複製到 `~/.t3/tools/gemini-web`，在該目錄執行 `npm ci --ignore-scripts` 和 `node --test format.test.mjs`。
+本儲存庫包含 [Gemini Web 配套原始碼](../../tools/gemini-web/README.md)。換機時將 `tools/gemini-web` 複製到 `~/.t3/tools/gemini-web`，在該目錄執行 `npm ci --ignore-scripts` 和 `node --test`。
 
 本機須有 `~/.t3/tools/gemini-web/browser.mjs` 與已安裝的相依套件，Chrome 使用 `127.0.0.1:9222`。主程式須另外編譯，預設未設定 NodePath 時此功能停用。
 

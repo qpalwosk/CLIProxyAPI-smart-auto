@@ -20,6 +20,8 @@ T3 MCP 設定 `GEMINI_WEB_BROWSER=shared` 時，連線至 `127.0.0.1:9222`。每
 
 ## 繁體中文與表格
 
-`gw:` 和 MCP 共用 `browser.mjs`、`format.mjs`。安裝時在工具目錄執行 `npm ci --ignore-scripts`，並使用 `node --test format.test.mjs` 在本機 Chrome 驗證。已啟動的 MCP 程序會在下次啟動載入新版，CLIProxyAPI 直通則每次重新載入。
+CLIProxyAPI `smart-auto` 的 `gw:` 會依 T3 對話續接原本的 Gemini 網頁對話。用 `gw: /status` 查綁定、`gw: /reset` 解除本機綁定。獨立 MCP 工具仍每次開新對話。
+
+`gw:` 和 MCP 共用 `browser.mjs`、`format.mjs`。安裝時在工具目錄執行 `npm ci --ignore-scripts`，並使用 `node --test` 在本機 Chrome 驗證。已啟動的 MCP 程序會在下次啟動載入新版，CLIProxyAPI 直通則每次重新載入。
 
 送出前附加台灣繁中要求，天氣問題依台北時區標記今天日期。擷取時將 HTML 表格轉為 Markdown，略過已知天氣卡元素，使用 OpenCC 在本機轉換簡體字，保留程式碼與網址。要求天氣表格時檢查可辨識的台灣縣市，缺列會標記「未取得」，不自動重送。未辨識的地名、來源數據正確性與網頁版面變更仍需人工確認。

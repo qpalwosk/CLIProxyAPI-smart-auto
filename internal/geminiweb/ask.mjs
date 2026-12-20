@@ -1,13 +1,14 @@
 // Launched by the local proxy with cwd set to the installed Gemini Web MCP.
-import {chrome,ask} from './browser.mjs';
+import {chrome,ask,conversation} from './browser.mjs';
 import {readFileSync} from 'node:fs';
-const prompt=readFileSync(0,'utf8');
+const {prompt,chatID}=JSON.parse(readFileSync(0,'utf8'));
 try {
-  const result=await chrome(async (page,{ready},google)=>{
-    if(!ready) throw Error('not-ready');
-    return ask(page,prompt,google);
-  });
+  const result=await chrome(async (page,{ready,guest},google)=>{
+    if(!ready || guest) throw Error('not-ready');
+    const answer=await ask(page,prompt,google,chatID);
+    return {...answer,chatID:conversation(page.url())};
+  },chatID);
   process.stdout.write(JSON.stringify(result));
 } catch(error) {
-  process.exitCode = ['cdp-unavailable','not-ready'].includes(error.message) ? 2 : 1;
+  process.exitCode = error.message==='wrong-chat' ? 3 : ['cdp-unavailable','not-ready'].includes(error.message) ? 2 : 1;
 }

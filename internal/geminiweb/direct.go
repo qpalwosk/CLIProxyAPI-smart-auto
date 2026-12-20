@@ -115,7 +115,8 @@ func question(req request) (string, string) {
 	return prompt, "explicit"
 }
 
-func ask(ctx context.Context, prompt string) string {
+func ask(r *http.Request, prompt string) string {
+	ctx := r.Context()
 	select {
 	case slot <- struct{}{}:
 		defer func() { <-slot }()
@@ -126,30 +127,69 @@ func ask(ctx context.Context, prompt string) string {
 	if err != nil {
 		return "找不到 Gemini Web 安裝目錄，未送出。"
 	}
+	path, err := binding(home, r)
+	if err != nil {
+		return "無法確認 T3 對話，未送出。"
+	}
+	if path == "" && (prompt == "/reset" || prompt == "/status") {
+		return "缺少對話識別碼，僅能使用單次查詢。"
+	}
+	if prompt == "/reset" {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return "無法解除 Gemini Web 對話綁定。"
+		}
+		return "已解除本機綁定，下次會開新對話。Google 上的紀錄仍保留。"
+	}
+	chat, err := loadChat(path)
+	if err != nil {
+		return "無法讀取 Gemini Web 對話綁定，未送出。可用 gw: /reset 重設。"
+	}
+	if prompt == "/status" {
+		if chat == "" {
+			return "此對話尚未綁定 Gemini Web。"
+		}
+		return "此對話已綁定 Gemini Web（僅檢查本機紀錄）。"
+	}
 	// Allow browser.mjs to close its own background tab even if the client leaves.
 	deadline, cancel := context.WithTimeout(context.WithoutCancel(ctx), 110*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(deadline, NodePath, "--input-type=module", "--eval", runner)
 	cmd.Dir = filepath.Join(home, ".t3", "tools", "gemini-web")
 	cmd.Env = []string{"HOME=" + home, "GEMINI_WEB_BROWSER=shared", "PATH=/usr/bin:/bin"}
-	cmd.Stdin = strings.NewReader(prompt)
+	payload, err := json.Marshal(obj{"prompt": prompt, "chatID": chat})
+	if err != nil {
+		return "問題編碼失敗，未送出。"
+	}
+	cmd.Stdin = bytes.NewReader(payload)
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	if ctx.Err() != nil {
 		return "已取消。"
 	}
 	err = cmd.Run()
+	if err != nil && cmd.ProcessState != nil && cmd.ProcessState.ExitCode() == 3 {
+		return "無法確認 Gemini Web 對話，未送出。請確認原帳號已登入、對話仍存在，或用 gw: /reset 重新開始。"
+	}
 	if err != nil && (cmd.ProcessState == nil || cmd.ProcessState.ExitCode() == 2) {
 		return "Gemini Web 尚未就緒，請檢查 MCP Chrome 與登入狀態。未送出問題。"
 	}
 	var answer struct {
 		Text    string
 		Sources []string
+		ChatID  string `json:"chatID"`
 	}
 	if err != nil || json.Unmarshal(out.Bytes(), &answer) != nil || strings.TrimSpace(answer.Text) == "" {
 		return "Gemini Web 未取得完整回答，可能已送出。未自動重試。"
 	}
+	if chat != "" && answer.ChatID != chat {
+		return "Gemini Web 對話識別碼不符，可能已送出。未自動重試。"
+	}
 	text := answer.Text
+	if path == "" {
+		text += "\n\n（缺少對話識別碼，本次為單次查詢。）"
+	} else if chat == "" && saveChat(path, answer.ChatID) != nil {
+		text += "\n\n（未能儲存 Gemini Web 對話，無法續問。）"
+	}
 	for _, s := range answer.Sources {
 		u, e := url.Parse(s)
 		if e == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && !strings.ContainsAny(s, "<>\r\n ") && !strings.Contains(text, s) {
@@ -183,7 +223,7 @@ func Handle(w http.ResponseWriter, r *http.Request, raw []byte) bool {
 		if prompt == "" {
 			return "Gemini Web 未送出。請在 gw: 後提供單一公開純文字問題，限 8000 字，請勿包含密碼或金鑰。"
 		}
-		answer := ask(r.Context(), prompt)
+		answer := ask(r, prompt)
 		if mode == "auto" {
 			return "**Gemini Web**\n\n" + answer
 		}
