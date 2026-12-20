@@ -48,6 +48,8 @@ T3 的代理 Provider 連到本機 `127.0.0.1:8317`，需在本機模型清單�
 
 自動模式不附歷史、附件、工具輸出或系統訊息。偵測到規劃模式、工具續接、指定工具、常見私人資訊或上下文指涉時保留原調度。句型判斷可能誤判，敏感任務請用 `nogw:` 開頭跳過直通（原代理仍會處理，可能選到 Neon 或 Hydrogen）。Codex 預設送出 medium，與手選 medium 無法區分，明確要求一般開發可用 `/medium`。其他非空 effort 會跳過自動直通。服務環境設定 `CLIPROXY_GW_AUTO=0` 並重啟可只保留手動直通。
 
+本儲存庫包含 [Gemini Web 配套原始碼](../../tools/gemini-web/README.md)。換機時將 `tools/gemini-web` 複製到 `~/.t3/tools/gemini-web`，在該目錄執行 `npm ci --ignore-scripts` 和 `node --test format.test.mjs`。
+
 本機須有 `~/.t3/tools/gemini-web/browser.mjs` 與已安裝的相依套件，Chrome 使用 `127.0.0.1:9222`。主程式須另外編譯，預設未設定 NodePath 時此功能停用。
 
 ```sh

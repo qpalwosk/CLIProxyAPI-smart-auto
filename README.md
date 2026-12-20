@@ -1,5 +1,7 @@
 # CLI Proxy API
 
+**Smart Auto edition** · [Routing and deployment (繁體中文)](cmd/smart-auto/README.zh-TW.md) · [Gemini Web companion](tools/gemini-web/README.md)
+
 English | [中文](README_CN.md) | [日本語](README_JA.md)
 
 > [!WARNING]
