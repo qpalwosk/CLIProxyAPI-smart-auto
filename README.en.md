@@ -21,17 +21,17 @@ Clients that display Responses stream summaries show the selected route at the s
 
 ## When does the model change?
 
-Suppose only Astra and Opus are available. Each row continues the same conversation. The numbers illustrate the [routing tests](cmd/smart-auto/quota_test.go).
+The image shows a real quota panel. Each provider has a five-hour window and a weekly window. The right side lists what Smart Auto picks in that state, verified by `TestQuotaPanelExample` in the [routing tests](cmd/smart-auto/quota_test.go).
 
-| New turn | Quota at that point | Decision |
-| --- | --- | --- |
-| Implement a feature | Astra has 91% of its week left, Opus has 26%. Neither reset is close. | **Astra** has more weekly quota left. |
-| What is HTTP? | Opus now resets in 4 hours. | **Astra** stays on this Low turn because it was the last model. |
-| Continue development | Opus is still within 6 hours of its weekly reset. | **Opus** can use quota before it resets. |
-| Plan the architecture | Astra has 4% left in its five-hour window and resets in 20 minutes. | **Astra** resets sooner than Opus. |
-| What is TCP? | Astra has exhausted its five-hour quota. | **Opus** takes over because Astra is ineligible. |
+![Quota panel and Smart Auto picks](docs/images/smart-auto-quota.en.svg)
 
-A reset gets priority in the final **30 minutes** of a five-hour window or **6 hours** of a weekly window. Otherwise, after Low affinity, the highest weekly remaining percentage wins. Missing weekly readings rank at 50% and appear as `unknown` in logs. Enable only providers you trust with the conversation.
+- **An empty window removes the provider.** Below 10% it is also skipped, unless that window resets soon or a Low turn is continuing on the same model.
+- **Simple turns stay on the current model.** Low turns reuse the previous model so the conversation does not keep switching.
+- **Quota about to reset goes first.** The last 30 minutes of a five-hour window and the last 6 hours of a weekly window get priority, earliest reset first.
+- **Otherwise weekly quota is spent evenly.** The highest weekly remaining percentage wins. A missing weekly reading ranks at 50%.
+- Neon and Hydrogen share Antigravity quota. Astra and Terra share Codex quota.
+
+Enable only providers you trust with the conversation.
 
 ## Manual controls
 

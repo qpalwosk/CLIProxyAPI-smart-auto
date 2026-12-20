@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="716" viewBox="0 0 1040 716" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, &#x27;PingFang TC&#x27;, &#x27;Noto Sans TC&#x27;, &#x27;Microsoft JhengHei&#x27;, sans-serif" role="img" aria-label="Reading the quota panel: what Smart Auto picks">
+<rect width="1040" height="716" rx="16" fill="#0f1218"/>
+<text x="28" y="44" font-size="22" fill="#ffffff" font-weight="bold" text-anchor="start">Reading the quota panel: what Smart Auto picks</text>
+<text x="28" y="70" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="start">Numbers come from a real quota panel. The picks on the right are verified by the router tests.</text>
+<rect x="28" y="92" width="540" height="160" rx="12" fill="#171b23" stroke="#ef4444" stroke-opacity="0.55"/>
+<text x="46" y="122" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Codex</text>
+<text x="550" y="122" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Astra · Terra</text>
+<text x="46" y="156" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
+<rect x="112" y="144" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="144" width="18.0" height="14" rx="7" fill="#ef4444"/>
+<text x="326" y="156" font-size="14" fill="#ef4444" font-weight="bold" text-anchor="start">9% left</text>
+<text x="550" y="156" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 1h 12m</text>
+<text x="46" y="196" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">Weekly</text>
+<rect x="112" y="184" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="184" width="152.0" height="14" rx="7" fill="#22c55e"/>
+<text x="326" y="196" font-size="14" fill="#22c55e" font-weight="bold" text-anchor="start">76% left</text>
+<text x="550" y="196" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 6d 7h</text>
+<rect x="46" y="212" width="504" height="28" rx="8" fill="#ef4444" fill-opacity="0.14"/>
+<text x="58" y="231" font-size="13" fill="#ef4444" font-weight="bold" text-anchor="start">Below 10% in 5h window, skipped for now</text>
+<rect x="28" y="264" width="540" height="160" rx="12" fill="#171b23" stroke="#22c55e" stroke-opacity="0.55"/>
+<text x="46" y="294" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Claude</text>
+<text x="550" y="294" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Opus 5.5</text>
+<text x="46" y="328" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
+<rect x="112" y="316" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="316" width="194.0" height="14" rx="7" fill="#22c55e"/>
+<text x="326" y="328" font-size="14" fill="#22c55e" font-weight="bold" text-anchor="start">97% left</text>
+<text x="550" y="328" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 4h 53m</text>
+<text x="46" y="368" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">Weekly</text>
+<rect x="112" y="356" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="356" width="94.0" height="14" rx="7" fill="#22c55e"/>
+<text x="326" y="368" font-size="14" fill="#22c55e" font-weight="bold" text-anchor="start">47% left</text>
+<text x="550" y="368" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 3d 3h</text>
+<rect x="46" y="384" width="504" height="28" rx="8" fill="#22c55e" fill-opacity="0.14"/>
+<text x="58" y="403" font-size="13" fill="#22c55e" font-weight="bold" text-anchor="start">Most weekly quota left, used first</text>
+<rect x="28" y="436" width="540" height="160" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
+<text x="46" y="466" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Antigravity</text>
+<text x="550" y="466" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Neon · Hydrogen share quota</text>
+<text x="46" y="500" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
+<rect x="112" y="488" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="488" width="200.0" height="14" rx="7" fill="#22c55e"/>
+<text x="326" y="500" font-size="14" fill="#22c55e" font-weight="bold" text-anchor="start">100% left</text>
+<text x="550" y="500" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 4h 58m</text>
+<text x="46" y="540" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">Weekly</text>
+<rect x="112" y="528" width="200" height="14" rx="7" fill="#2a303b"/>
+<rect x="112" y="528" width="26.0" height="14" rx="7" fill="#f59e0b"/>
+<text x="326" y="540" font-size="14" fill="#f59e0b" font-weight="bold" text-anchor="start">13% left</text>
+<text x="550" y="540" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="end">resets in 12h 11m</text>
+<rect x="46" y="556" width="504" height="28" rx="8" fill="#f59e0b" fill-opacity="0.14"/>
+<text x="58" y="575" font-size="13" fill="#f59e0b" font-weight="bold" text-anchor="start">Least weekly quota left, used later</text>
+<rect x="588" y="92" width="424" height="400" rx="12" fill="#171b23" stroke="#3b82f6" stroke-opacity="0.5"/>
+<text x="606" y="122" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Picks right now</text>
+<text x="606" y="164" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low, new question</text>
+<rect x="904" y="148" width="90" height="24" rx="12" fill="#d97757"/>
+<text x="949" y="165" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
+<text x="606" y="186" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Codex is skipped, Claude has more weekly quota</text>
+<text x="606" y="220" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low, continuing Astra</text>
+<rect x="904" y="204" width="90" height="24" rx="12" fill="#10a37f"/>
+<text x="949" y="221" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Astra</text>
+<text x="606" y="242" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Simple turns keep the model, even near the limit</text>
+<text x="606" y="276" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low, continuing Neon</text>
+<rect x="904" y="260" width="90" height="24" rx="12" fill="#4c8df6"/>
+<text x="949" y="277" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Neon</text>
+<text x="606" y="298" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Simple turns keep the model</text>
+<text x="606" y="332" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Medium development</text>
+<rect x="904" y="316" width="90" height="24" rx="12" fill="#d97757"/>
+<text x="949" y="333" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
+<text x="606" y="354" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Spread usage by weekly remaining</text>
+<text x="606" y="388" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">XHigh planning/review</text>
+<rect x="904" y="372" width="90" height="24" rx="12" fill="#d97757"/>
+<text x="949" y="389" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
+<text x="606" y="410" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Same reason, Codex still skipped</text>
+<text x="606" y="444" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Research summary</text>
+<rect x="904" y="428" width="90" height="24" rx="12" fill="#d97757"/>
+<text x="949" y="445" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
+<text x="606" y="466" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Terra shares Codex quota, also skipped</text>
+<rect x="588" y="504" width="424" height="164" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
+<text x="606" y="534" font-size="15" fill="#fbbf24" font-weight="bold" text-anchor="start">If Gemini weekly quota resets within 6 hours</text>
+<text x="606" y="570" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low, Medium, XHigh</text>
+<rect x="904" y="554" width="90" height="24" rx="12" fill="#4c8df6"/>
+<text x="949" y="571" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Neon</text>
+<text x="606" y="606" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Research summary</text>
+<rect x="904" y="590" width="90" height="24" rx="12" fill="#7aa7ff"/>
+<text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Hydrogen</text>
+<text x="606" y="644" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Quota that is about to reset gets used first</text>
+<text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Order  ① Low affinity  ② Reset soon (last 30 min of 5h, last 6h of week)  ③ Highest weekly remaining  ·  Empty or below 10% is skipped</text>
+</svg>

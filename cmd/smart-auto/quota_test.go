@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	api "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
 )
 
 func TestResetPriorityAndAffinity(t *testing.T) {
@@ -57,5 +59,47 @@ func TestQuotaWindowHeaders(t *testing.T) {
 	raw := fmt.Sprintf(`{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"buckets":[{"id":"gemini-weekly","remaining_fraction":0.4,"reset_time":"%s"}]}]}}}`, now.Add(time.Hour).Format(time.RFC3339))
 	if !r.recordAG("a", []byte(raw), now) || !r.limits["a"].week.reset.Equal(now.Add(time.Hour)) {
 		t.Fatal(r.limits)
+	}
+}
+
+// TestQuotaPanelExample mirrors the quota panel image in the README.
+func TestQuotaPanelExample(t *testing.T) {
+	now := time.Now()
+	for _, tc := range []struct {
+		name, previous, input, want string
+		geminiWeekReset             time.Duration
+	}{
+		{"low new turn", "", "what is HTTP?", "claude-opus-5-5(low)", 12*time.Hour + 11*time.Minute},
+		{"low continues astra", "gpt-6.3-astra", "what is HTTP?", "gpt-6.3-astra(low)", 12*time.Hour + 11*time.Minute},
+		{"low continues neon", "gemini-4-neon-xhigh", "what is HTTP?", "gemini-4-neon-xhigh(low)", 12*time.Hour + 11*time.Minute},
+		{"medium", "", "實作功能", "claude-opus-5-5(medium)", 12*time.Hour + 11*time.Minute},
+		{"xhigh", "", "規劃架構", "claude-opus-5-5(xhigh)", 12*time.Hour + 11*time.Minute},
+		{"research", "", "爬文 Go 1.26 新功能", "claude-opus-5-5(low)", 12*time.Hour + 11*time.Minute},
+		{"low near gemini reset", "", "what is HTTP?", "gemini-4-neon-xhigh(low)", 5 * time.Hour},
+		{"medium near gemini reset", "", "實作功能", "gemini-4-neon-xhigh(medium)", 5 * time.Hour},
+		{"xhigh near gemini reset", "", "規劃架構", "gemini-4-neon-xhigh(xhigh)", 5 * time.Hour},
+		{"research near gemini reset", "", "爬文 Go 1.26 新功能", "gemini-4-hydrogen-xhigh(low)", 5 * time.Hour},
+	} {
+		c, f := fixture()
+		r := newRouter()
+		sid := "panel " + tc.name
+		if tc.previous != "" {
+			only := append([]api.HostAuthFileEntry(nil), f...)
+			for i := range only {
+				only[i].Disabled = only[i].ID != tc.previous
+			}
+			r.choose(request(`{"input":"what is DNS?"}`, sid), c, only)
+		}
+		panel := map[string]windows{
+			"codex":       {short: reading(.09, now.Add(72*time.Minute), now), week: reading(.76, now.Add(151*time.Hour), now)},
+			"claude":      {short: reading(.97, now.Add(293*time.Minute), now), week: reading(.47, now.Add(75*time.Hour), now)},
+			"antigravity": {short: reading(1, now.Add(298*time.Minute), now), week: reading(.13, now.Add(tc.geminiWeekReset), now)},
+		}
+		for _, v := range c {
+			r.limits[v.AuthIndex] = panel[v.Provider]
+		}
+		if got := r.choose(request(`{"input":"`+tc.input+`"}`, sid), c, f).TargetModel; got != tc.want {
+			t.Errorf("%s: got %s want %s", tc.name, got, tc.want)
+		}
 	}
 }
