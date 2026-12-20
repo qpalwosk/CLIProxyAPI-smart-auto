@@ -1,4 +1,4 @@
-# Smart Auto 1.5.0 安裝指南
+# Smart Auto 1.6.0 安裝指南
 
 以下流程適用於 macOS Apple Silicon 的首次安裝。原專案的 Dockerfile 不含 Smart Auto 外掛或 Gemini Web。已部署的使用者請先閱讀下方升級說明。所有步驟都在自己的使用者帳號下執行。
 
@@ -61,7 +61,7 @@ cd "$HOME/Library/Application Support/Smart Auto"
 ./cli-proxy-api -config config.yaml
 ```
 
-確認紀錄有 `plugin_name=smart-auto version=1.5.0` 和 `127.0.0.1:8317`。在第二個終端機執行以下檢查，預期依序為 401、200。這兩個請求不執行推理。
+確認紀錄有 `plugin_name=smart-auto version=1.6.0` 和 `127.0.0.1:8317`。在第二個終端機執行以下檢查，預期依序為 401、200。這兩個請求不執行推理。
 
 ```sh
 cd "$HOME/Library/Application Support/Smart Auto"

@@ -13,6 +13,14 @@ go vet ./cmd/smart-auto
 go build -buildmode=c-shared -o /tmp/smart-auto.dylib ./cmd/smart-auto
 ```
 
+Routing policy is set under plugins.configs.smart-auto in config.yaml. Use
+policy to pick balanced, sticky, reset-first, even, or preferred, or rank for a
+custom order. provider-order, exclude-providers, reserve-percent,
+short-reset-minutes, and week-reset-hours tune the choice. The host reloads the
+section through plugin.reconfigure, so edits apply without a restart. An
+invalid section keeps the previous policy. See the
+[policy guide](../../README.en.md#switching-the-routing-policy) and policy.go.
+
 Install the dylib as smart-auto.dylib in the configured plugins directory and
 restart CLIProxyAPI. Replace the dylib atomically, never truncate a loaded file.
 Enable plugins and set plugins.configs.smart-auto.enabled to true. Keep

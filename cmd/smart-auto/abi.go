@@ -194,11 +194,28 @@ func writeResponse(response *C.cliproxy_buffer, raw []byte) {
 	response.len = C.size_t(len(raw))
 }
 
+// applyLifecycle reads config_yaml from register or reconfigure and returns
+// the plugin registration envelope. It does not start quota polling.
+func applyLifecycle(r *router, raw []byte) ([]byte, error) {
+	var lifecycle struct {
+		ConfigYAML []byte `json:"config_yaml"`
+	}
+	if err := json.Unmarshal(raw, &lifecycle); err != nil {
+		return nil, err
+	}
+	r.configure(lifecycle.ConfigYAML)
+	return okEnvelope(map[string]any{"schema_version": pluginabi.SchemaVersion, "metadata": pluginapi.Metadata{Name: "smart-auto", Version: "1.6.0", Author: "Smart Auto", GitHubRepository: "https://github.com/qpalwosk/CLIProxyAPI-smart-auto", ConfigFields: configFields()}, "capabilities": map[string]bool{"model_router": true, "usage_plugin": true}})
+}
+
 func handleMethod(method string, raw []byte) ([]byte, error) {
 	switch method {
 	case pluginabi.MethodPluginRegister, pluginabi.MethodPluginReconfigure:
+		out, err := applyLifecycle(state, raw)
+		if err != nil {
+			return nil, err
+		}
 		polling.start(5*time.Minute, refreshQuotas)
-		return okEnvelope(map[string]any{"schema_version": pluginabi.SchemaVersion, "metadata": pluginapi.Metadata{Name: "smart-auto", Version: "1.5.0", Author: "Smart Auto", GitHubRepository: "https://github.com/qpalwosk/CLIProxyAPI-smart-auto"}, "capabilities": map[string]bool{"model_router": true, "usage_plugin": true}})
+		return out, nil
 	case pluginabi.MethodUsageHandle:
 		var record pluginapi.UsageRecord
 		if err := json.Unmarshal(raw, &record); err != nil {

@@ -82,5 +82,5 @@
 <rect x="904" y="590" width="90" height="24" rx="12" fill="#7aa7ff"/>
 <text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Hydrogen</text>
 <text x="606" y="644" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Quota that is about to reset gets used first</text>
-<text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Order  ① Low affinity  ② Reset soon (last 30 min of 5h, last 6h of week)  ③ Highest weekly remaining  ·  Empty or below 10% is skipped</text>
+<text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Default balanced policy  ① Low affinity  ② Reset soon (last 30 min of 5h, last 6h of week)  ③ Highest weekly remaining  ·  Empty or below 10% is skipped</text>
 </svg>

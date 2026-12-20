@@ -4,7 +4,7 @@
 
 在 T3 選一次 `smart-auto`，就能在同一段對話裡從問答、規劃一路做到實作和審查。外掛在本機判斷任務需要的推理強度，再依可用模型、剩餘額度和對話紀錄選模型。這個決策不額外呼叫推理模型。手動選定上游模型時，外掛不介入。
 
-[安裝與 T3 設定](docs/smart-auto-install.zh-TW.md) · [完整調度規則](cmd/smart-auto/README.zh-TW.md) · [安全與排錯](docs/smart-auto-security.zh-TW.md) · [Gemini Web](tools/gemini-web/README.md)
+[安裝與 T3 設定](docs/smart-auto-install.zh-TW.md) · [切換調度策略](#切換調度策略) · [完整調度規則](cmd/smart-auto/README.zh-TW.md) · [安全與排錯](docs/smart-auto-security.zh-TW.md) · [Gemini Web](tools/gemini-web/README.md)
 
 ## 同一段對話，四種任務
 
@@ -21,7 +21,7 @@
 
 ## 為什麼有時換模型，有時不換？
 
-下圖是一個真實的額度面板。每個供應商各有 5 小時與每週兩種額度，右側是 Smart Auto 在這個狀態下的選擇，結果由[調度測試](cmd/smart-auto/quota_test.go)的 `TestQuotaPanelExample` 驗證。
+下圖是一個真實的額度面板。每個供應商各有 5 小時與每週兩種額度，右側是 Smart Auto 在預設 `balanced` 策略下的選擇，結果由[調度測試](cmd/smart-auto/quota_test.go)的 `TestQuotaPanelExample` 驗證。
 
 ![額度面板與 Smart Auto 的選擇](docs/images/smart-auto-quota.zh-TW.svg)
 
@@ -32,6 +32,54 @@
 - Antigravity 的 Neon 與 Hydrogen 共用額度，Codex 的 Astra 與 Terra 也共用額度。
 
 只啟用你願意分享對話內容的供應商。
+
+## 切換調度策略
+
+調度規則可以換。在 `config.yaml` 的 `plugins.configs.smart-auto` 改一行 `policy`，存檔後約 5 秒自動生效，不必重啟代理。這項功能需要 Smart Auto 1.6.0 以上，舊版請先依[安裝指南](docs/smart-auto-install.zh-TW.md#5-背景執行升級與回復)升級外掛。
+
+```yaml
+plugins:
+  configs:
+    smart-auto:
+      enabled: true
+      policy: balanced
+```
+
+| policy | 適合誰 | 判斷順序 |
+| --- | --- | --- |
+| `balanced`（預設） | 大多數人。簡單問題不換手，其他平均消耗 | Low 黏著 → 快重置 → 每週剩餘 |
+| `sticky` | 重視提示快取與對話一致，所有任務都盡量不換手 | 黏著 → 快重置 → 每週剩餘 |
+| `reset-first` | 不想浪費任何快重置的額度 | 快重置 → Low 黏著 → 每週剩餘 |
+| `even` | 只想讓各家每週用量一樣 | 每週剩餘 |
+| `preferred` | 有偏好的供應商，額度不夠才換 | Low 黏著 → `provider-order` → 快重置 → 每週剩餘 |
+
+同一組額度在不同策略下的選擇如下。假設上一回合用 Opus，Codex 5 小時剩 50%、每週剩 76%，Claude 每週剩 47%，Gemini 每週剩 13% 但 5 小時後重置。這組數字和上方圖片不同，表中 10 個結果都由[策略測試](cmd/smart-auto/policy_test.go)的 `TestPoliciesChooseDifferently` 驗證。
+
+| 設定 | 下一個 Medium 開發請求 | 下一個 Low 問題 |
+| --- | --- | --- |
+| `policy: balanced` | **Neon**，Gemini 快重置 | **Opus**，Low 黏著 |
+| `policy: reset-first` | **Neon** | **Neon**，快重置排在黏著前面 |
+| `policy: sticky` | **Opus**，沿用上一個模型 | **Opus** |
+| `policy: even` | **Astra**，Codex 每週剩最多 | **Astra** |
+| `policy: preferred` 加 `provider-order: [claude]` | **Opus**，偏好 Claude | **Opus** |
+
+其他可調整的項目都寫在同一段，省略時使用預設值。
+
+```yaml
+    smart-auto:
+      enabled: true
+      policy: preferred
+      provider-order: [claude, codex, antigravity]  # 使用 preferred 時必填
+      exclude-providers: [antigravity]              # Smart Auto 永遠不選，手動選模不受影響
+      reserve-percent: 10                           # 低於此比例先排除，預設 10
+      short-reset-minutes: 30                       # 5 小時額度剩幾分鐘算快重置，預設 30
+      week-reset-hours: 6                           # 每週額度剩幾小時算快重置，預設 6
+      # rank: [reset-soon, week-left, health]       # 自訂判斷順序，會覆蓋 policy
+```
+
+`rank` 可用的條件有 `low-sticky`（Low 問題沿用上一個模型）、`reset-soon`（快重置）、`week-left`（每週剩餘比例）、`provider-order`（偏好順序）、`lite`（研究摘要優先用 Terra、Hydrogen）、`sticky`（沿用上一個模型）、`health`（近期成功率與速度）。由左到右比較，第一個分出高下的條件決定結果。
+
+不論哪種策略，工具執行到一半都會固定原模型，用完的額度一律排除。設定寫錯（例如策略名稱拼錯，或用了 `preferred` 卻沒填 `provider-order`）時沿用上一個有效策略，紀錄會出現 `smart-auto config ignored` 和原因。目前生效的策略會以 `smart-auto policy=...` 寫進紀錄。
 
 ## 手動控制
 

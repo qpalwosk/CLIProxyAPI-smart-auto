@@ -82,5 +82,5 @@
 <rect x="904" y="590" width="90" height="24" rx="12" fill="#7aa7ff"/>
 <text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Hydrogen</text>
 <text x="606" y="644" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">快重置的額度先用掉，避免浪費</text>
-<text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">判斷順序  ① Low 黏著  ② 快重置（5 小時剩 30 分、每週剩 6 小時）  ③ 每週剩餘比例高者  ·  用完或低於 10% 先排除</text>
+<text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">預設 balanced 策略  ① Low 黏著  ② 快重置（5 小時剩 30 分、每週剩 6 小時）  ③ 每週剩餘比例高者  ·  用完或低於 10% 先排除</text>
 </svg>

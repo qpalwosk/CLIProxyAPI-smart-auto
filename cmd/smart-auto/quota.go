@@ -9,11 +9,6 @@ import (
 	"time"
 )
 
-const (
-	shortLead = 30 * time.Minute
-	weekLead  = 6 * time.Hour
-)
-
 type quota struct {
 	left         float64
 	until, reset time.Time
@@ -100,30 +95,49 @@ type priority struct {
 	simpleSticky bool
 	deadline     time.Time
 	weekLeft     float64
+	order        int
 	lite, sticky bool
 	health       float64
 }
 
-func (p priority) better(b priority) bool {
-	if p.simpleSticky != b.simpleSticky {
-		return p.simpleSticky
+// better reports whether p ranks above b under the given criteria.
+func (p priority) better(b priority, rank []string) bool {
+	for _, c := range rank {
+		switch c {
+		case byLowSticky:
+			if p.simpleSticky != b.simpleSticky {
+				return p.simpleSticky
+			}
+		case byResetSoon:
+			if !p.deadline.Equal(b.deadline) {
+				return !p.deadline.IsZero() && (b.deadline.IsZero() || p.deadline.Before(b.deadline))
+			}
+		case byWeekLeft:
+			if p.weekLeft != b.weekLeft {
+				return p.weekLeft > b.weekLeft
+			}
+		case byProviderOrder:
+			if p.order != b.order {
+				return p.order < b.order
+			}
+		case byLite:
+			if p.lite != b.lite {
+				return p.lite
+			}
+		case bySticky:
+			if p.sticky != b.sticky {
+				return p.sticky
+			}
+		case byHealth:
+			if p.health != b.health {
+				return p.health > b.health
+			}
+		}
 	}
-	if !p.deadline.Equal(b.deadline) {
-		return !p.deadline.IsZero() && (b.deadline.IsZero() || p.deadline.Before(b.deadline))
-	}
-	if p.weekLeft != b.weekLeft {
-		return p.weekLeft > b.weekLeft
-	}
-	if p.lite != b.lite {
-		return p.lite
-	}
-	if p.sticky != b.sticky {
-		return p.sticky
-	}
-	return p.health > b.health
+	return false
 }
 
-func (w windows) rank(now time.Time, p priority, locked bool) (priority, bool) {
+func (w windows) rank(now time.Time, p priority, locked bool, pol policy) (priority, bool) {
 	p.weekLeft = .5
 	if now.Before(w.week.until) {
 		p.weekLeft = w.week.left
@@ -132,12 +146,12 @@ func (w windows) rank(now time.Time, p priority, locked bool) (priority, bool) {
 		if !now.Before(q.until) {
 			continue
 		}
-		lead := shortLead
+		lead := pol.shortLead
 		if i == 1 {
-			lead = weekLead
+			lead = pol.weekLead
 		}
 		soon := q.reset.After(now) && q.reset.Sub(now) <= lead
-		if q.left <= 0 || q.left < .1 && !soon && !locked && !p.simpleSticky {
+		if q.left <= 0 || q.left < pol.reserve && !soon && !locked && !p.simpleSticky {
 			return p, false
 		}
 		if soon && (p.deadline.IsZero() || q.reset.Before(p.deadline)) {

@@ -43,11 +43,11 @@ func TestQuotaWindowHeaders(t *testing.T) {
 	if w.week.left != .25 || w.short.left != .7 || w.week.reset != now.Add(time.Hour) || w.short.until != now.Add(2*time.Minute) {
 		t.Fatal(w)
 	}
-	p, ok := w.rank(now.Add(3*time.Minute), priority{}, false)
+	p, ok := w.rank(now.Add(3*time.Minute), priority{}, false, defaultPolicy())
 	if !ok || p.deadline != w.week.reset {
 		t.Fatal(p)
 	}
-	p, _ = w.rank(now.Add(16*time.Minute), priority{}, false)
+	p, _ = w.rank(now.Add(16*time.Minute), priority{}, false, defaultPolicy())
 	if !p.deadline.IsZero() || p.weekLeft != .5 {
 		t.Fatal(p)
 	}

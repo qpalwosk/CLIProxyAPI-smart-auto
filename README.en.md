@@ -4,7 +4,7 @@
 
 Select `smart-auto` once in T3. As the conversation moves from questions to planning, implementation, and review, the plugin chooses a reasoning level and an available model for each turn. Local rules make that decision without an extra inference call. Selecting an upstream model directly bypasses Smart Auto.
 
-[Routing details](cmd/smart-auto/README.md) · [Installation and T3 setup](docs/smart-auto-install.zh-TW.md) · [Security](docs/smart-auto-security.zh-TW.md) · [Gemini Web](tools/gemini-web/README.md) · The last three guides are in Traditional Chinese.
+[Routing details](cmd/smart-auto/README.md) · [Switching the policy](#switching-the-routing-policy) · [Installation and T3 setup](docs/smart-auto-install.zh-TW.md) · [Security](docs/smart-auto-security.zh-TW.md) · [Gemini Web](tools/gemini-web/README.md) · The last three guides are in Traditional Chinese.
 
 ## One conversation, four tasks
 
@@ -21,7 +21,7 @@ Clients that display Responses stream summaries show the selected route at the s
 
 ## When does the model change?
 
-The image shows a real quota panel. Each provider has a five-hour window and a weekly window. The right side lists what Smart Auto picks in that state, verified by `TestQuotaPanelExample` in the [routing tests](cmd/smart-auto/quota_test.go).
+The image shows a real quota panel. Each provider has a five-hour window and a weekly window. The right side lists what Smart Auto picks in that state under the default `balanced` policy, verified by `TestQuotaPanelExample` in the [routing tests](cmd/smart-auto/quota_test.go).
 
 ![Quota panel and Smart Auto picks](docs/images/smart-auto-quota.en.svg)
 
@@ -32,6 +32,54 @@ The image shows a real quota panel. Each provider has a five-hour window and a w
 - Neon and Hydrogen share Antigravity quota. Astra and Terra share Codex quota.
 
 Enable only providers you trust with the conversation.
+
+## Switching the routing policy
+
+Routing rules are configurable. Change one `policy` line under `plugins.configs.smart-auto` in `config.yaml`. The proxy reloads it in about 5 seconds without a restart. This needs Smart Auto 1.6.0 or newer. Older installs must upgrade the plugin first.
+
+```yaml
+plugins:
+  configs:
+    smart-auto:
+      enabled: true
+      policy: balanced
+```
+
+| policy | Good for | Ranking order |
+| --- | --- | --- |
+| `balanced` (default) | Most users. Simple turns keep the model, other work spreads usage evenly | Low affinity → reset soon → weekly remaining |
+| `sticky` | Prompt caching and consistency. Every turn tries to keep the model | Affinity → reset soon → weekly remaining |
+| `reset-first` | Never wasting quota that is about to reset | Reset soon → Low affinity → weekly remaining |
+| `even` | Equal weekly usage across providers | Weekly remaining |
+| `preferred` | A favourite provider, switching only when it runs low | Low affinity → `provider-order` → reset soon → weekly remaining |
+
+Here is how each policy handles the same quota state. The previous turn used Opus. Codex has 50% of its five-hour window and 76% of its week left, Claude has 47%, and Gemini has 13% but resets in 5 hours. These numbers differ from the image above. All 10 picks are verified by `TestPoliciesChooseDifferently` in the [policy tests](cmd/smart-auto/policy_test.go).
+
+| Setting | Next Medium development turn | Next Low question |
+| --- | --- | --- |
+| `policy: balanced` | **Neon**, Gemini resets soon | **Opus**, Low affinity |
+| `policy: reset-first` | **Neon** | **Neon**, reset soon ranks above affinity |
+| `policy: sticky` | **Opus**, keeps the previous model | **Opus** |
+| `policy: even` | **Astra**, Codex has the most weekly quota | **Astra** |
+| `policy: preferred` with `provider-order: [claude]` | **Opus**, Claude is preferred | **Opus** |
+
+All other settings live in the same section. Omitted keys use their defaults.
+
+```yaml
+    smart-auto:
+      enabled: true
+      policy: preferred
+      provider-order: [claude, codex, antigravity]  # required by preferred
+      exclude-providers: [antigravity]              # Smart Auto never picks these, manual picks still work
+      reserve-percent: 10                           # skip windows below this percentage, default 10
+      short-reset-minutes: 30                       # five-hour window resets soon within this, default 30
+      week-reset-hours: 6                           # weekly window resets soon within this, default 6
+      # rank: [reset-soon, week-left, health]       # custom order, overrides policy
+```
+
+`rank` accepts `low-sticky` (Low turns keep the previous model), `reset-soon`, `week-left` (weekly remaining percentage), `provider-order`, `lite` (research prefers Terra and Hydrogen), `sticky` (keep the previous model), and `health` (recent success rate and speed). Criteria are compared left to right, and the first one that differs decides.
+
+Every policy keeps the current model during a tool chain and skips empty windows. An invalid section, such as a misspelled policy or `preferred` without `provider-order`, keeps the last valid policy and logs `smart-auto config ignored` with the reason. The active policy is logged as `smart-auto policy=...`.
 
 ## Manual controls
 

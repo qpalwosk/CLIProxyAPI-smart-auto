@@ -53,10 +53,14 @@ type router struct {
 	limits   map[string]windows
 	seq      int
 	path     string
+	policy   policy
+	// configured is set after the first lifecycle call so repeated
+	// reconfigure calls with the same policy stay quiet.
+	configured bool
 }
 
 func newRouter() *router {
-	return &router{sessions: make(map[[32]byte]binding), stats: make(map[string]health), limits: make(map[string]windows)}
+	return &router{sessions: make(map[[32]byte]binding), stats: make(map[string]health), limits: make(map[string]windows), policy: defaultPolicy()}
 }
 
 var state = loadRouter(statePath())
@@ -73,6 +77,22 @@ type savedBinding struct {
 	Model, Kind, Effort string
 	Lite                bool
 	Until               time.Time
+}
+
+// configure applies plugins.configs.smart-auto from config.yaml. An invalid
+// section keeps the previous policy so a typo does not stop routing.
+func (r *router) configure(raw []byte) {
+	p, err := parsePolicy(raw)
+	r.Lock()
+	defer r.Unlock()
+	if err != nil {
+		log.Printf("smart-auto config ignored, keeping %s: %v", r.policy, err)
+		return
+	}
+	if !r.configured || p.String() != r.policy.String() {
+		log.Printf("smart-auto %s", p)
+	}
+	r.policy, r.configured = p, true
 }
 
 // Session bindings survive restarts. Cache retention is up to the provider.
@@ -473,7 +493,7 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 	var candidates []string
 	for n := range pool {
 		t := pool[(n+r.seq)%len(pool)]
-		if t.lite && !j.lite || lockModel && t.id != old.model {
+		if t.lite && !j.lite || lockModel && t.id != old.model || r.policy.exclude[t.provider] {
 			continue
 		}
 		h, ok := r.stats[t.id]
@@ -484,7 +504,7 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 			continue
 		}
 		sticky := old.model == t.id
-		base := priority{simpleSticky: sticky && j.effort == "low", sticky: sticky, lite: t.lite && j.lite, health: .6*h.quality + .4*h.speed}
+		base := priority{simpleSticky: sticky && j.effort == "low", sticky: sticky, lite: t.lite && j.lite, order: r.policy.providerRank(t.provider), health: .6*h.quality + .4*h.speed}
 		for _, c := range creds {
 			enabled, listed := ready[c.ID]
 			if !listed {
@@ -497,8 +517,8 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 			if !cont {
 				candidates = append(candidates, t.id+"="+w.label(now))
 			}
-			rank, eligible := w.rank(now, base, lockModel)
-			if eligible && (pick.id == "" || rank.better(best)) {
+			rank, eligible := w.rank(now, base, lockModel, r.policy)
+			if eligible && (pick.id == "" || rank.better(best, r.policy.rank)) {
 				best = rank
 				pick = t
 			}
@@ -528,6 +548,6 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 			log.Printf("smart-auto session save failed: %v", err)
 		}
 	}
-	log.Printf("smart-auto task=%s model=%s effort=%s sticky=%t edited=%t command=%t", j.kind, pick.id, j.effort, pick.id == old.model, t.edited, t.command)
+	log.Printf("smart-auto policy=%s task=%s model=%s effort=%s sticky=%t edited=%t command=%t", r.policy.name, j.kind, pick.id, j.effort, pick.id == old.model, t.edited, t.command)
 	return api.ModelRouteResponse{Handled: true, TargetKind: api.ModelRouteTargetProvider, Target: pick.provider, TargetModel: pick.id + "(" + j.effort + ")"}
 }

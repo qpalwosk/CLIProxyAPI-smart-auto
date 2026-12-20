@@ -13,7 +13,7 @@ check_new() {
   if [ -e "$1" ] || [ -L "$1" ]; then echo "Already exists: $1" >&2; exit 1; fi
 }
 check_new "$root"
-flags='-X main.Version=v8.1.27-smart-auto-1.5.0'
+flags='-X main.Version=v8.1.27-smart-auto-1.6.0'
 if [ "$#" = 1 ]; then
   check_new "$web"
   node=$(command -v node)
@@ -42,6 +42,7 @@ plugins:
   configs:
     smart-auto:
       enabled: true
+      policy: balanced
 YAML
 if [ "$#" = 1 ]; then
   mkdir -p "$(dirname "$web")"
