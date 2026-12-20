@@ -1,3 +1,4 @@
+import {prepare,extract,format} from './format.mjs';
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -54,26 +55,22 @@ async function visit(page,fn){
 export async function ask(page,prompt,google){
  if(!google()||await page.locator(turn).count())throw Error('not-new');
  const box=page.locator(editor);
- await box.fill(prompt,{timeout:5000});
+ const request=prepare(prompt);
+ await box.fill(request.prompt,{timeout:5000});
  if(!google()) throw Error('origin');
  const send=page.locator('.send-button:not(.stop) button:visible, button.send-button:not(.stop):visible, button[data-test-id="send-button"]:visible, button[aria-label="Send message" i]:visible, button[aria-label="送出訊息"]:visible').first();
  await send.click({timeout:6000});
- const deadline=Date.now()+42000;
+ const deadline=Date.now()+70000;
  let last='',stable=0;
  while(Date.now()<deadline){
  await page.waitForTimeout(750);
  if(!google())throw Error('origin');
  const answer=page.locator(turn).last();
  if(!await answer.count()||await page.locator(busy).first().isVisible()){stable=0;continue}
- const result=await answer.evaluate(el=>{
- const parts=[...el.querySelectorAll('message-content')];
- const text=(parts.length?parts:[el.querySelector('.markdown')||el]).map(n=>n.innerText).join('\n').trim();
- const sources=[...new Set([...el.querySelectorAll('a[href]')].filter(a=>['http:','https:'].includes(a.protocol)&&a.hostname!=='gemini.google.com').map(a=>a.href))].slice(0,40);
- return {text,sources};
- });
+ const result=await answer.evaluate(extract);
  if(result.text && result.text===last)stable++;else stable=0;
  last=result.text;
- if(stable>=4)return result;
+ if(stable>=4)return format(result,request);
  }
  throw Error('timeout');
 }

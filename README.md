@@ -17,3 +17,9 @@ T3 MCP 設定 `GEMINI_WEB_BROWSER=shared` 時，連線至 `127.0.0.1:9222`。每
 未設定環境變數或指定 `GEMINI_WEB_BROWSER=isolated` 時，使用獨立設定檔。僅此模式需要在 macOS 執行 `./login.command`，在專用視窗自行登入後關閉這個專用視窗。登入資料由 Chrome 存在使用者資源庫，不要提交或分享。無需把密碼或 Cookie 交給工具。登入、驗證或介面變動可能阻斷呼叫。逾時不自動重送。
 
 參考 GitHub 專案 `sjeon87/gemini-web-mcp` 的 DOM 元素辨識方式與 `AkashNaickar/gemini-web-mcp` 的獨立瀏覽器設計。未使用其套件或停用 Chrome 安全機制。
+
+## 繁體中文與表格
+
+`gw:` 和 MCP 共用 `browser.mjs`、`format.mjs`。安裝時在工具目錄執行 `npm ci --ignore-scripts`，並使用 `node --test format.test.mjs` 在本機 Chrome 驗證。已啟動的 MCP 程序會在下次啟動載入新版，CLIProxyAPI 直通則每次重新載入。
+
+送出前附加台灣繁中要求，天氣問題依台北時區標記今天日期。擷取時將 HTML 表格轉為 Markdown，略過已知天氣卡元素，使用 OpenCC 在本機轉換簡體字，保留程式碼與網址。要求天氣表格時檢查可辨識的台灣縣市，缺列會標記「未取得」，不自動重送。未辨識的地名、來源數據正確性與網頁版面變更仍需人工確認。
