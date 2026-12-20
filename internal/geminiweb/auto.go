@@ -30,7 +30,7 @@ func planMode(s string) bool {
 }
 
 func automatic(req request, text string) bool {
-	if os.Getenv("CLIPROXY_GW_AUTO") == "0" || req.Previous != "" || len(text) > 240 {
+	if os.Getenv("CLIPROXY_GW_AUTO") != "1" || req.Previous != "" || len(text) > 240 {
 		return false
 	}
 	// Codex sends medium even when no effort was selected.

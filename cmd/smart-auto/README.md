@@ -66,9 +66,4 @@ turn logs show the available quota readings or `unknown`. Route logs include
 the task, model, effort and affinity result. If there is no eligible model,
 the host returns `model_not_found`.
 
-The local installation keeps the original settings under the application's
-before-smart-auto directory. To roll back, remove the plugin config from the
-live YAML, restore the proxy model configuration and favorites from the backup
-and restart the launch agent. Preserve any later edits and OAuth credentials.
-
-[繁體中文變更紀錄與部署說明](README.zh-TW.md)
+[Installation and T3 setup (Traditional Chinese)](../../docs/smart-auto-install.zh-TW.md) · [Routing rules (Traditional Chinese)](README.zh-TW.md)

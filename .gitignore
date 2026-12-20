@@ -69,3 +69,14 @@ docker-compose.override.yml
 
 # Local LLM Wiki vault
 .llm-wiki
+
+# Smart Auto local builds and private state
+/cli-proxy-api-gw
+*.dylib
+/smart-auto.h
+*.sqlite*
+*.log
+.env.*
+smart-auto-sessions.json
+gemini-sessions/
+!docs/smart-auto*.zh-TW.md

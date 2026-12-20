@@ -117,3 +117,25 @@ func TestAutomaticEnvelope(t *testing.T) {
 		t.Fatal(prompt, mode)
 	}
 }
+
+func TestOptInAndProfileIsolation(t *testing.T) {
+	r := httptest.NewRequest("POST", "/v1/responses", nil)
+	t.Setenv("GEMINI_WEB_BROWSER", "shared")
+	shared := sessionPath("home", r, "native", "same")
+	if browserMode() != "shared" {
+		t.Fatal("shared option ignored")
+	}
+	for _, value := range []string{"", "0", "true", "typo"} {
+		t.Setenv("CLIPROXY_GW_AUTO", value)
+		t.Setenv("GEMINI_WEB_BROWSER", value)
+		if browserMode() != "isolated" || sessionPath("home", r, "native", "same") == shared {
+			t.Fatal("profile was not isolated")
+		}
+		if _, mode := question(request{Input: []byte(`"查詢星河併購案"`)}); mode != "" {
+			t.Fatal("automatic routing without opt-in")
+		}
+		if _, mode := question(request{Input: []byte(`"gw: /status"`)}); mode != "explicit" {
+			t.Fatal("manual route blocked")
+		}
+	}
+}

@@ -12,6 +12,6 @@
 
 Smart Auto 在 Astra、Opus、Neon 之間調度，蒐集資料與摘要也可使用 Terra、Hydrogen。5 小時額度進入最後 30 分鐘、週額度進入最後 6 小時時，優先使用較早重置者。工具執行中維持原模型。
 
-在訊息開頭加上 `/low`、`/medium` 或 `/xhigh` 可指定推理強度。啟用 Gemini Web 後，部分公開問題會自動直通 Google。用 `gw:` 在同一個 T3 對話中連續追問，或用 `nogw:` 跳過直通。
+在訊息開頭加上 `/low`、`/medium` 或 `/xhigh` 可指定推理強度。Gemini Web 是實驗性選配，自動轉送預設關閉。用 `gw:` 在同一個 T3 對話中連續追問，或用 `nogw:` 跳過直通。
 
-[Smart Auto 安裝與設定](cmd/smart-auto/README.zh-TW.md) · [Gemini Web 設定](tools/gemini-web/README.md)
+[安裝與 T3 設定](docs/smart-auto-install.zh-TW.md) · [調度規則](cmd/smart-auto/README.zh-TW.md) · [安全與排錯](docs/smart-auto-security.zh-TW.md) · [Gemini Web 設定](tools/gemini-web/README.md)

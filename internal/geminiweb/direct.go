@@ -115,6 +115,13 @@ func question(req request) (string, string) {
 	return prompt, "explicit"
 }
 
+func browserMode() string {
+	if os.Getenv("GEMINI_WEB_BROWSER") == "shared" {
+		return "shared"
+	}
+	return "isolated"
+}
+
 func ask(r *http.Request, prompt string) string {
 	ctx := r.Context()
 	select {
@@ -155,7 +162,7 @@ func ask(r *http.Request, prompt string) string {
 	defer cancel()
 	cmd := exec.CommandContext(deadline, NodePath, "--input-type=module", "--eval", runner)
 	cmd.Dir = filepath.Join(home, ".t3", "tools", "gemini-web")
-	cmd.Env = []string{"HOME=" + home, "GEMINI_WEB_BROWSER=shared", "PATH=/usr/bin:/bin"}
+	cmd.Env = []string{"HOME=" + home, "GEMINI_WEB_BROWSER=" + browserMode(), "PATH=/usr/bin:/bin"}
 	payload, err := json.Marshal(obj{"prompt": prompt, "chatID": chat})
 	if err != nil {
 		return "問題編碼失敗，未送出。"
@@ -171,7 +178,7 @@ func ask(r *http.Request, prompt string) string {
 		return "無法確認 Gemini Web 對話，未送出。請確認原帳號已登入、對話仍存在，或用 gw: /reset 重新開始。"
 	}
 	if err != nil && (cmd.ProcessState == nil || cmd.ProcessState.ExitCode() == 2) {
-		return "Gemini Web 尚未就緒，請檢查 MCP Chrome 與登入狀態。未送出問題。"
+		return "Gemini Web 尚未就緒，請檢查 Chrome 設定檔 與登入狀態。未送出問題。"
 	}
 	var answer struct {
 		Text    string
@@ -262,7 +269,7 @@ func respond(w http.ResponseWriter, stream bool, reply func() string) {
 	if stream {
 		// Same notice and ID prefix as the smart-auto route note in sdk/api/handlers/openai,
 		// so the item is stripped when the client sends it back.
-		note := "🧭 Smart Auto → Gemini Web · reasoning: none（0 token）"
+		note := "🧭 Smart Auto → Gemini Web · 代理未呼叫推理模型，網頁用量未知"
 		rid := "rs_smartauto_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 		summary := obj{"type": "summary_text", "text": note}
 		send("output_item.added", obj{"output_index": 0, "item": obj{"id": rid, "type": "reasoning", "summary": []any{}}})

@@ -1,3 +1,4 @@
+import {safePrompt} from './safety.mjs';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
 import {z} from 'zod';
@@ -6,6 +7,7 @@ const server=new McpServer({name:'gemini-web',version:'1.0.0'});
 const output=(data,isError=false)=>({isError,content:[{type:'text',text:JSON.stringify(data)}]});
 let running=false;
 async function run(prompt){
+ if(prompt&&!safePrompt(prompt))return output('疑似包含機密，未送出。',true);
  if(running)return output('Gemini Web 忙碌中。',true);
  running=true;
  try{return await chrome(async(page,{ready,guest},google)=>{

@@ -90,9 +90,8 @@ func loadRouter(path string) *router {
 	}
 	now := time.Now()
 	for k, v := range saved {
-		var key [32]byte
-		if b, err := hex.DecodeString(k); err == nil && len(b) == 32 && v.Until.After(now) {
-			copy(key[:], b)
+		if b, err := hex.DecodeString(k); err == nil && len(b) == sha256.Size && v.Until.After(now) {
+			key := [sha256.Size]byte(b)
 			r.sessions[key] = binding{model: v.Model, job: task{v.Kind, v.Effort, v.Lite}, until: v.Until}
 		}
 	}

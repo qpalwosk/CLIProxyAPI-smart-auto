@@ -57,6 +57,10 @@ func sessionID(h http.Header) string {
 func sessionPath(home string, r *http.Request, scope, id string) string {
 	q := r.URL.Query()
 	auth := strings.Join([]string{r.Header.Get("Authorization"), r.Header.Get("X-Api-Key"), r.Header.Get("X-Goog-Api-Key"), q.Get("key"), q.Get("auth_token")}, "\x00")
+	// Preserve existing shared bindings and keep the dedicated profile separate.
+	if browserMode() == "isolated" {
+		scope = "isolated-" + scope
+	}
 	key := sha256.Sum256([]byte(auth + "\x00" + scope + "\x00" + id))
 	return filepath.Join(home, "Library", "Application Support", "CLIProxyAPI", "gemini-sessions", fmt.Sprintf("%x", key))
 }

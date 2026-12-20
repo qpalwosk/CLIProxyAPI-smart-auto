@@ -21,3 +21,9 @@ test('ignore previous answer while waiting for the new turn',async()=>{
  const page={url:()=>url,locator:()=>locator,waitForTimeout:async()=>{ticks++}};
  assert.equal((await ask(page,'test',()=>true,id)).text,'new');
 });
+
+import {safePrompt} from './safety.mjs';
+test('reject obvious secrets before opening the browser',()=>{
+ for(const value of ['密碼：example','Bearer example','cookie=example','API_KEY: example','-----BEGIN PRIVATE KEY-----'])assert.equal(safePrompt(value),false);
+ assert.equal(safePrompt('什麼是光合作用？'),true);
+});
