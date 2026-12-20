@@ -3,14 +3,10 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"log"
-	"math"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -50,21 +46,17 @@ type health struct {
 	quality, speed float64
 	blocked        time.Time
 }
-type quota struct {
-	left  float64
-	until time.Time
-}
 type router struct {
 	sync.Mutex
 	sessions map[[32]byte]binding
 	stats    map[string]health
-	limits   map[string]quota
+	limits   map[string]windows
 	seq      int
 	path     string
 }
 
 func newRouter() *router {
-	return &router{sessions: make(map[[32]byte]binding), stats: make(map[string]health), limits: make(map[string]quota)}
+	return &router{sessions: make(map[[32]byte]binding), stats: make(map[string]health), limits: make(map[string]windows)}
 }
 
 var state = loadRouter(statePath())
@@ -386,32 +378,6 @@ func input(req api.ModelRouteRequest) turn {
 	return t
 }
 
-func remaining(headers http.Header, now time.Time) (quota, bool) {
-	q := quota{1, now.Add(15 * time.Minute)}
-	known := false
-	for name, vs := range headers {
-		if len(vs) == 0 {
-			continue
-		}
-		used, err := strconv.ParseFloat(vs[0], 64)
-		if err != nil || math.IsNaN(used) {
-			continue
-		}
-		switch strings.ToLower(name) {
-		case "x-codex-primary-used-percent", "x-codex-secondary-used-percent":
-		case "anthropic-ratelimit-unified-5h-utilization", "anthropic-ratelimit-unified-7d-utilization":
-			used *= 100
-		default:
-			continue
-		}
-		if used >= 0 && used <= 100 {
-			known = true
-			q.left = min(q.left, (100-used)/100)
-		}
-	}
-	return q, known
-}
-
 func (r *router) observe(rec api.UsageRecord) {
 	now := time.Now()
 	id, _, _ := strings.Cut(rec.Model, "(")
@@ -421,13 +387,14 @@ func (r *router) observe(rec api.UsageRecord) {
 	r.Lock()
 	defer r.Unlock()
 	for k, v := range r.limits {
-		if !now.Before(v.until) {
+		if !now.Before(v.short.until) && !now.Before(v.week.until) {
 			delete(r.limits, k)
 		}
 	}
-	if q, ok := remaining(rec.ResponseHeaders, now); ok && rec.AuthIndex != "" {
-		r.limits[rec.AuthIndex] = q
-		log.Printf("smart-auto quota provider=%s model=%s left=%.0f%%", rec.Provider, id, q.left*100)
+	w := r.limits[rec.AuthIndex]
+	if rec.AuthIndex != "" && rec.Provider != "antigravity" && w.update(rec.ResponseHeaders, now) {
+		r.limits[rec.AuthIndex] = w
+		log.Printf("smart-auto quota provider=%s model=%s %s", rec.Provider, id, w.label(now))
 	}
 	h, ok := r.stats[id]
 	if !ok {
@@ -502,7 +469,7 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 	for _, f := range files {
 		ready[f.ID] = !f.Disabled && (!f.Unavailable || (!f.NextRetryAfter.IsZero() && !f.NextRetryAfter.After(now))) && !f.NextRetryAfter.After(now) && f.Status != "disabled"
 	}
-	best := -1.0
+	var best priority
 	var pick target
 	var candidates []string
 	for n := range pool {
@@ -517,8 +484,8 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 		if now.Before(h.blocked) {
 			continue
 		}
-		left := -1.0
-		known := false
+		sticky := old.model == t.id
+		base := priority{simpleSticky: sticky && j.effort == "low", sticky: sticky, lite: t.lite && j.lite, health: .6*h.quality + .4*h.speed}
 		for _, c := range creds {
 			enabled, listed := ready[c.ID]
 			if !listed {
@@ -527,46 +494,15 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 			if !enabled || c.Provider != t.provider || !slices.Contains(c.Models, t.id) {
 				continue
 			}
-			// Missing quota telemetry gets a neutral score, not a fabricated reading.
-			v := .5
-			q, fresh := r.limits[c.AuthIndex]
-			fresh = fresh && now.Before(q.until)
-			if t.provider == "antigravity" {
-				q, fresh = r.agQuota(c.AuthIndex, now)
+			w := r.limits[c.AuthIndex]
+			if !cont {
+				candidates = append(candidates, t.id+"="+w.label(now))
 			}
-			if fresh {
-				v = q.left
+			rank, eligible := w.rank(now, base, lockModel)
+			if eligible && (pick.id == "" || rank.better(best)) {
+				best = rank
+				pick = t
 			}
-			if v > left || v == left && fresh {
-				left, known = v, fresh
-			}
-		}
-		if left < 0 {
-			continue
-		}
-		if !cont {
-			label := "unknown"
-			if known {
-				label = fmt.Sprintf("%.1f%%", left*100)
-			}
-			candidates = append(candidates, t.id+"="+label)
-		}
-		if left <= 0 || left < .1 && old.model != t.id {
-			continue
-		}
-		score := .35*left + .15*h.quality + .10*h.speed
-		if old.model == t.id {
-			score += .4
-		}
-		if t.lite && j.lite && old.model == "" {
-			score += 1
-		}
-		if left < .25 && old.model != t.id {
-			score -= .15
-		}
-		if score > best {
-			best = score
-			pick = t
 		}
 	}
 	if len(candidates) > 0 {

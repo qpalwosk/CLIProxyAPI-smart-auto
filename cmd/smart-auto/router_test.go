@@ -90,7 +90,7 @@ func TestLimitsAndCooldown(t *testing.T) {
 	if got := r.choose(request(`{"input":"review"}`, "test"), c, f); got.Target != "antigravity" {
 		t.Fatal(got)
 	}
-	if _, known := remaining(nil, time.Now()); known {
+	if new(windows).update(nil, time.Now()) {
 		t.Fatal("missing headers")
 	}
 }
@@ -229,13 +229,15 @@ func TestQuotaChangesSelection(t *testing.T) {
 	observe(1, http.Header{"anthropic-ratelimit-unified-5h-utilization": {"0.2"}, "anthropic-ratelimit-unified-7d-utilization": {"0.4"}})
 	choose("one", "claude")
 	observe(0, http.Header{"x-codex-primary-used-percent": {"10"}})
+	choose("two", "claude")
+	observe(0, http.Header{"x-codex-secondary-used-percent": {"5"}})
 	choose("two", "codex")
 	observe(0, http.Header{"x-codex-primary-used-percent": {"95"}})
 	choose("three", "claude")
-	choose("two", "codex")
+	choose("two", "claude")
 	observe(0, http.Header{"x-codex-primary-used-percent": {"100"}})
 	choose("two", "claude")
-	r.limits[c[0].AuthIndex] = quota{1, time.Now().Add(-time.Minute)}
+	r.limits[c[0].AuthIndex] = windows{week: quota{left: 1, until: time.Now().Add(-time.Minute)}}
 	choose("four", "claude")
 }
 

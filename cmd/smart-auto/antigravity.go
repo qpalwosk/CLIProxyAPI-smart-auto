@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"os"
 	"os/exec"
@@ -11,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MoeForge/moego/json"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginabi"
 	api "github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
 )
@@ -18,23 +18,6 @@ import (
 const weekly = "gemini-weekly"
 const fiveHour = "gemini-5h"
 
-func agKey(index, window string) string { return index + "\x00" + window }
-
-// Caller holds the router lock. Keep each window's original expiry on partial responses.
-func (r *router) agQuota(index string, now time.Time) (quota, bool) {
-	w := r.limits[agKey(index, weekly)]
-	h := r.limits[agKey(index, fiveHour)]
-	if !now.Before(w.until) {
-		return h, now.Before(h.until) && h.left < .5
-	}
-	if !now.Before(h.until) {
-		return w, w.left < .5
-	}
-	if w.left < h.left {
-		return w, true
-	}
-	return h, true
-}
 func (r *router) recordAG(index string, raw []byte, now time.Time) bool {
 	var report struct {
 		Status  string
@@ -62,23 +45,29 @@ func (r *router) recordAG(index string, raw []byte, now time.Time) bool {
 			if (b.ID != weekly && b.ID != fiveHour) || b.Left == nil || *b.Left < 0 || *b.Left > 1 {
 				continue
 			}
-			until := now.Add(15 * time.Minute)
+			var reset time.Time
 			if b.Reset != "" {
-				reset, err := time.Parse(time.RFC3339, b.Reset)
+				var err error
+				reset, err = time.Parse(time.RFC3339, b.Reset)
 				if err != nil || !reset.After(now) {
 					continue
 				}
-				if reset.Before(until) {
-					until = reset
-				}
 			}
-			r.limits[agKey(index, b.ID)] = quota{*b.Left, until}
+			w := r.limits[index]
+			q := reading(*b.Left, reset, now)
+			if b.ID == weekly {
+				w.week = q
+			} else {
+				w.short = q
+			}
+			r.limits[index] = w
 			updated = true
 			log.Printf("smart-auto quota source=agy window=%s left=%.2f%%", b.ID, *b.Left*100)
 		}
 	}
 	return updated
 }
+
 func agAccount(status string) string {
 	_, rest, ok := strings.Cut(strings.TrimSpace(status), "Signed in as ")
 	if !ok {
@@ -90,6 +79,7 @@ func agAccount(status string) string {
 	}
 	return email
 }
+
 func refreshQuotas(parent context.Context) {
 	data, err := callHost(pluginabi.MethodHostAuthList, struct{}{})
 	var list struct{ Files []api.HostAuthFileEntry }
@@ -165,6 +155,7 @@ func (w *quotaWorker) start(interval time.Duration, refresh func(context.Context
 		}
 	}()
 }
+
 func (w *quotaWorker) stop() {
 	w.Lock()
 	defer w.Unlock()

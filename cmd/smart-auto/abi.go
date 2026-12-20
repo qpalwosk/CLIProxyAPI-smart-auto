@@ -198,7 +198,7 @@ func handleMethod(method string, raw []byte) ([]byte, error) {
 	switch method {
 	case pluginabi.MethodPluginRegister, pluginabi.MethodPluginReconfigure:
 		polling.start(5*time.Minute, refreshQuotas)
-		return okEnvelope(map[string]any{"schema_version": pluginabi.SchemaVersion, "metadata": pluginapi.Metadata{Name: "smart-auto", Version: "1.3.0", Author: "Local", GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI"}, "capabilities": map[string]bool{"model_router": true, "usage_plugin": true}})
+		return okEnvelope(map[string]any{"schema_version": pluginabi.SchemaVersion, "metadata": pluginapi.Metadata{Name: "smart-auto", Version: "1.4.0", Author: "Local", GitHubRepository: "https://github.com/router-for-me/CLIProxyAPI"}, "capabilities": map[string]bool{"model_router": true, "usage_plugin": true}})
 	case pluginabi.MethodUsageHandle:
 		var record pluginapi.UsageRecord
 		if err := json.Unmarshal(raw, &record); err != nil {

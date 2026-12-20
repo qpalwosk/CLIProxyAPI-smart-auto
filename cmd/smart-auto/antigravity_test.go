@@ -2,10 +2,9 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
-
-	"strings"
 )
 
 func TestQuotaCancellation(t *testing.T) {
@@ -32,14 +31,11 @@ func TestAGUsage(t *testing.T) {
 	if !r.recordAG("a", []byte(raw), now) {
 		t.Fatal("parse")
 	}
-	if q, ok := r.agQuota("a", now); !ok || q.left != .537 {
-		t.Fatal(q)
+	if w := r.limits["a"]; w.week.left != .537 || w.short.left != .829 || w.week.until != now.Add(15*time.Minute) {
+		t.Fatal(w)
 	}
-	if _, ok := r.agQuota("b", now); ok {
+	if _, ok := r.limits["b"]; ok {
 		t.Fatal("wrong account")
-	}
-	if _, ok := r.agQuota("a", now.Add(16*time.Minute)); ok {
-		t.Fatal("expired")
 	}
 	if r.recordAG("a", nil, now) {
 		t.Fatal("invalid")
@@ -54,7 +50,7 @@ func TestAGUsage(t *testing.T) {
 		t.Fatal(v)
 	}
 	r.recordAG("b", []byte(strings.Replace(raw, "0.829", "null", 1)), now)
-	if _, ok := r.agQuota("b", now); ok {
+	if !r.limits["b"].short.until.IsZero() {
 		t.Fatal("missing")
 	}
 	if agAccount("Signed in as a@example.org (Google OAuth).") != "a@example.org" || agAccount("signed out") != "" {

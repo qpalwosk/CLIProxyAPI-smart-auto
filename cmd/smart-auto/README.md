@@ -33,8 +33,7 @@ skipped. Tool output text does not set the tier.
   default to Medium. Recognized edits and shell calls promote automatic Low
   to Medium on the following tool round. An explicit `/low` stays Low.
 - Astra, Opus and Neon handle general tasks. Terra and Hydrogen are eligible
-  for research and summaries. New research sessions give these two a bonus
-  of 1.0. Web tools alone can identify a light research turn. The plugin
+  for research and summaries. These two win research ties after quota ranking. Web tools alone can identify a light research turn. The plugin
   sees tool history only after the call and cannot enforce tool permissions.
 
 Only available credentials and registered models participate. A stable
@@ -46,21 +45,22 @@ model unless a full conversation allows promotion from research to work.
 An unavailable locked model stops the chain. Affinity does not guarantee a
 provider cache hit. Enable only providers allowed to receive the conversation.
 
-Base scores add affinity (40%), remaining quota (35%), recent success (15%)
-and speed (10%). These weights do not specify traffic shares. A model other
-than the current one loses 0.15 below 25% and is excluded below 10%. At zero
-the credential is excluded even for the current model. A 429 or 5xx suppresses
-the affected model for 30 seconds. The host chooses the actual credential.
+Low turns prefer their eligible previous model. Otherwise, prioritize the
+nearest reported reset within 30 minutes for a five-hour window or six hours
+for a weekly window. Then maximize weekly remaining fraction across providers.
+Resolve ties by research specialization, affinity, recent success and speed,
+then rotation. Zero in either window always excludes a credential. Below 10%
+reserve that window for imminent resets, sticky Low turns or locked tool calls.
+A 429 or 5xx suppresses the affected model for 30 seconds.
 
 Codex and Claude quota comes from primary/secondary and 5h/7d response
 headers. Every five minutes the plugin runs `~/.local/bin/agy login --status`
 and `agy usage --json`. Only the matching OAuth account receives the Gemini
-quota. Both Neon and Hydrogen share the smaller remaining fraction of the
-Gemini weekly and five-hour windows. Missing windows never count as full.
+quota. Both Neon and Hydrogen share both Gemini windows. Missing windows never count as full.
 The host still selects the actual account.
-Readings expire after 15 minutes or at the next reported Antigravity reset,
+Readings expire after 15 minutes or at each window’s reported reset,
 whichever comes first. Failed polls leave the previous expiry unchanged.
-Missing or stale readings use a neutral 0.5. Restarting clears quota and health
+Missing or stale weekly readings rank at 0.5. Unknown reset times have no priority. Restarting clears quota and health
 observations. Polls do not invoke inference or replay requests. Fresh
 turn logs show the available quota readings or `unknown`. Route logs include
 the task, model, effort and affinity result. If there is no eligible model,
