@@ -87,6 +87,13 @@ func refreshQuotas(parent context.Context) {
 		log.Print("smart-auto quota auth list unavailable")
 		return
 	}
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		refreshProviderQuotas(parent, list.Files)
+	}()
+	defer wg.Wait()
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return
@@ -124,44 +131,82 @@ func refreshQuotas(parent context.Context) {
 
 type quotaWorker struct {
 	sync.Mutex
-	cancel context.CancelFunc
-	done   chan struct{}
+	interval time.Duration
+	stale    time.Duration
+	wait     time.Duration
+	refresh  func(context.Context)
+	ctx      context.Context
+	cancel   context.CancelFunc
+	last     time.Time
+	inflight chan struct{}
 }
 
 var polling quotaWorker
 
-func (w *quotaWorker) start(interval time.Duration, refresh func(context.Context)) {
+func (w *quotaWorker) configure(interval, stale, wait time.Duration, refresh func(context.Context)) {
 	w.Lock()
 	defer w.Unlock()
-	if w.cancel != nil {
+	w.interval = interval
+	w.stale = stale
+	w.wait = wait
+	w.refresh = refresh
+	if w.ctx == nil {
+		w.ctx, w.cancel = context.WithCancel(context.Background())
+	}
+}
+
+func (w *quotaWorker) ensureFresh(now time.Time) {
+	w.Lock()
+	if w.refresh == nil || w.ctx == nil {
+		w.Unlock()
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	w.cancel = cancel
-	w.done = make(chan struct{})
-	go func() {
-		defer close(w.done)
-
-		timer := time.NewTimer(time.Second)
-		defer timer.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-timer.C:
-				refresh(ctx)
-				timer.Reset(interval)
-			}
+	needWait := w.last.IsZero() || now.Sub(w.last) >= w.stale
+	wait := w.wait
+	done := w.inflight
+	if done == nil {
+		if !w.last.IsZero() && now.Sub(w.last) < w.interval {
+			w.Unlock()
+			return
 		}
-	}()
+		done = make(chan struct{})
+		w.inflight = done
+		ctx := w.ctx
+		refresh := w.refresh
+		go func() {
+			defer func() {
+				w.Lock()
+				w.last = time.Now()
+				w.inflight = nil
+				close(done)
+				w.Unlock()
+			}()
+			refresh(ctx)
+		}()
+	}
+	w.Unlock()
+
+	if needWait && wait > 0 {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+		select {
+		case <-done:
+		case <-timer.C:
+		}
+	}
 }
 
 func (w *quotaWorker) stop() {
 	w.Lock()
-	defer w.Unlock()
-	if w.cancel != nil {
-		w.cancel()
-		<-w.done
-		w.cancel = nil
+	cancel := w.cancel
+	done := w.inflight
+	w.cancel = nil
+	w.ctx = nil
+	w.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	if done != nil {
+		<-done
 	}
 }

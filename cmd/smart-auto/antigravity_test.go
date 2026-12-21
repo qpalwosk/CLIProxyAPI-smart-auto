@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -10,15 +11,46 @@ import (
 func TestQuotaCancellation(t *testing.T) {
 	var w quotaWorker
 	started := make(chan struct{})
-	w.start(time.Minute, func(ctx context.Context) { close(started); <-ctx.Done() })
+	w.configure(5*time.Minute, 15*time.Minute, 0, func(ctx context.Context) { close(started); <-ctx.Done() })
 	defer w.stop()
-	w.start(time.Minute, func(context.Context) { t.Error("duplicate worker") })
+	w.ensureFresh(time.Now())
+	w.ensureFresh(time.Now())
 	select {
 	case <-started:
 	case <-time.After(3 * time.Second):
 		t.Fatal("worker missing")
 	}
 	w.stop()
+}
+
+func TestQuotaDebounce(t *testing.T) {
+	var w quotaWorker
+	var calls atomic.Int32
+	w.configure(5*time.Minute, 15*time.Minute, time.Second, func(context.Context) { calls.Add(1) })
+	defer w.stop()
+	now := time.Now()
+	w.ensureFresh(now)
+	if calls.Load() != 1 {
+		t.Fatalf("first call=%d", calls.Load())
+	}
+	w.ensureFresh(now.Add(2 * time.Minute))
+	if calls.Load() != 1 {
+		t.Fatalf("debounced call=%d", calls.Load())
+	}
+	w.ensureFresh(now.Add(6 * time.Minute))
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		w.Lock()
+		done := w.inflight == nil
+		w.Unlock()
+		if done {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("post-debounce call=%d", calls.Load())
+	}
 }
 
 func TestAGUsage(t *testing.T) {

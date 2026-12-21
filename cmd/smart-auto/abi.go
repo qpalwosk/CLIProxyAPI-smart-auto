@@ -214,7 +214,7 @@ func handleMethod(method string, raw []byte) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		polling.start(5*time.Minute, refreshQuotas)
+		polling.configure(5*time.Minute, 15*time.Minute, 3*time.Second, refreshQuotas)
 		return out, nil
 	case pluginabi.MethodUsageHandle:
 		var record pluginapi.UsageRecord
@@ -231,6 +231,7 @@ func handleMethod(method string, raw []byte) ([]byte, error) {
 		if req.RequestedModel != "smart-auto" && req.RequestedModel != "smart-review" {
 			return okEnvelope(pluginapi.ModelRouteResponse{})
 		}
+		polling.ensureFresh(time.Now())
 		data, err := callHost(pluginabi.MethodHostAuthModels, struct{}{})
 		if err != nil {
 			return nil, err
