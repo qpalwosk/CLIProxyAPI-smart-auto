@@ -23,10 +23,10 @@ type target struct {
 
 var pool = []target{
 	{"codex", "gpt-6.3-astra", false},
-	{"claude", "claude-opus-5-5", false},
+	{"claude", "claude-opus-5-6", false},
 	{"antigravity", "gemini-4-neon-xhigh", false},
-	{"codex", "gpt-6.1-terra", true},
-	{"antigravity", "gemini-4-hydrogen-xhigh", true},
+	{"claude", "claude-sonnet-5-6", true},
+	{"antigravity", "gemini-helium-xhigh", true},
 }
 
 type task struct {
@@ -227,7 +227,7 @@ func classify(t turn) task {
 		return task{"work", "medium", false}
 	}
 	if contains(s, researchWords...) {
-		return task{"research", "low", true}
+		return task{"research", "medium", true}
 	}
 	if contains(s, "？", "?", "怎麼", "如何", "有沒有", "翻譯", "translate ") ||
 		strings.HasSuffix(s, "嗎") || strings.HasSuffix(s, "呢") ||
@@ -473,10 +473,10 @@ func (r *router) choose(req api.ModelRouteRequest, creds []api.HostAuthModels, f
 	} else if cont && old.job.kind == "work" && j.effort == "low" {
 		j = old.job // Do not lose a previous escalation on a partial tool trace.
 	}
-	if cont && (t.edited || t.command) && j.effort == "low" && j.kind != "manual-low" {
+	if cont && (t.edited || t.command) && (j.effort == "low" || j.lite) && j.kind != "manual-low" {
 		j = task{"work", "medium", false}
 	} else if t.web && !t.otherTool && !t.edited && !t.command && j.kind == "quick" {
-		j = task{"research", "low", true}
+		j = task{"research", "medium", true}
 	}
 	// An ongoing tool chain stays on the same model. A full history can be
 	// promoted off a research-only model if the task has turned into work.

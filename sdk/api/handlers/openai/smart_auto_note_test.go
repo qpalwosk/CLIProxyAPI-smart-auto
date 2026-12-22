@@ -11,6 +11,7 @@ func TestSmartAutoRouteLabel(t *testing.T) {
 	for model, want := range map[string]string{
 		"gpt-6.3-astra(xhigh)":        "🧭 Smart Auto → Astra · reasoning: xhigh",
 		"gemini-4-neon-xhigh(medium)": "🧭 Smart Auto → Neon · reasoning: medium",
+		"gemini-helium-xhigh(low)":    "🧭 Smart Auto → Helium · reasoning: low",
 		"claude-opus-5-5":             "🧭 Smart Auto → Opus · reasoning: default",
 		"":                            "",
 	} {

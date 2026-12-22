@@ -15,7 +15,7 @@ Select `smart-auto` once in T3. As the conversation moves from questions to plan
 | `Implement the plan and add tests` | Medium | Development has started. Tool calls normally stay on the same model. |
 | `Review the diff` | XHigh | The task now calls for a review of the changes. |
 
-Astra, Opus, and Neon handle general tasks. A request like `Summarize this article` can also use Terra or Hydrogen. `Search for examples and edit the code` counts as Medium development work. The classifier considers plan mode, code blocks, attachments, paths, and tool use alongside the wording.
+Astra, Opus 5.6, and Neon handle general tasks. A request like `Summarize this article` uses Medium and prefers Sonnet 5.6 or Helium on quota ties. `Search for examples and edit the code` counts as Medium development work. The classifier considers plan mode, code blocks, attachments, paths, and tool use alongside the wording.
 
 Clients that display Responses stream summaries show the selected route at the start of the reply, for example `🧭 Smart Auto → Astra · reasoning: xhigh`.
 
@@ -29,7 +29,7 @@ The image shows a real quota panel. Each provider has a five-hour window and a w
 - **Simple turns stay on the current model.** Low turns reuse the previous model so the conversation does not keep switching.
 - **Quota about to reset goes first.** The last 30 minutes of a five-hour window and the last 6 hours of a weekly window get priority, earliest reset first.
 - **Otherwise weekly quota is spent evenly.** The highest weekly remaining percentage wins. A missing weekly reading ranks at 50%.
-- Neon and Hydrogen share Antigravity quota. Astra and Terra share Codex quota.
+- Opus 5.6 and Sonnet 5.6 share Claude quota. Neon and Helium share Antigravity quota.
 
 Enable only providers you trust with the conversation.
 
@@ -77,7 +77,7 @@ All other settings live in the same section. Omitted keys use their defaults.
       # rank: [reset-soon, week-left, health]       # custom order, overrides policy
 ```
 
-`rank` accepts `low-sticky` (Low turns keep the previous model), `reset-soon`, `week-left` (weekly remaining percentage), `provider-order`, `lite` (research prefers Terra and Hydrogen), `sticky` (keep the previous model), and `health` (recent success rate and speed). Criteria are compared left to right, and the first one that differs decides.
+`rank` accepts `low-sticky` (Low turns keep the previous model), `reset-soon`, `week-left` (weekly remaining percentage), `provider-order`, `lite` (research prefers Sonnet 5.6 and Helium), `sticky` (keep the previous model), and `health` (recent success rate and speed). Criteria are compared left to right, and the first one that differs decides.
 
 Every policy keeps the current model during a tool chain and skips empty windows. An invalid section, such as a misspelled policy or `preferred` without `provider-order`, keeps the last valid policy and logs `smart-auto config ignored` with the reason. The active policy is logged as `smart-auto policy=...`.
 

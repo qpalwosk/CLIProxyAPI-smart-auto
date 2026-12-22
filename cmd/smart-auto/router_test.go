@@ -29,7 +29,7 @@ func request(body, sid string) api.ModelRouteRequest {
 func TestTasks(t *testing.T) {
 	for prompt, want := range map[string]string{
 		"請規劃流程": "xhigh", "review the diff": "xhigh", "審查程式": "xhigh",
-		"修正錯字": "low", "摘要": "low", "搜尋並修改程式": "medium",
+		"修正錯字": "low", "摘要": "medium", "搜尋並修改程式": "medium",
 		"修復部署問題？": "medium", "implement the plan": "medium",
 		"未分類": "medium", "what is HTTP?": "low",
 		"你現在用的 model 跟 reason 是怎樣": "low", "修好": "medium",
@@ -40,7 +40,7 @@ func TestTasks(t *testing.T) {
 		"請執行計畫": "medium", "翻譯這段話": "low",
 		"/xhigh 看一下": "xhigh", "/low 部署": "low", "/mid 你好": "medium",
 		"/lower/folder/file.go": "medium", "看一下 cmd/smart-auto/router.go": "medium",
-		"爬文 Go 1.26 新功能": "low", "怎麼看？\n```go\nfoo()\n```": "medium",
+		"爬文 Go 1.26 新功能": "medium", "怎麼看？\n```go\nfoo()\n```": "medium",
 		strings.Repeat("字", 159) + "？": "medium", strings.Repeat("字", 158) + "？": "low",
 	} {
 		if got := classify(turn{text: prompt}); got.effort != want {
@@ -77,7 +77,7 @@ func TestEligibility(t *testing.T) {
 		if i == 3 {
 			req = request(`{"input":"搜尋資料"}`, "")
 		}
-		if got := r.choose(req, c, f); got.Target != pool[i].provider || got.TargetModel != pool[i].id+map[bool]string{true: "(low)", false: "(medium)"}[pool[i].lite] {
+		if got := r.choose(req, c, f); got.Target != pool[i].provider || got.TargetModel != pool[i].id+"(medium)" {
 			t.Fatal(i, got)
 		}
 	}
@@ -115,7 +115,7 @@ func TestNativeReviewAndManual(t *testing.T) {
 	if v := r.choose(req, c, f); v.TargetModel != "gpt-6.3-astra(xhigh)" {
 		t.Fatal(v)
 	}
-	raw, err := handleMethod("model.route", []byte(`{"RequestedModel":"gpt-6.1-terra"}`))
+	raw, err := handleMethod("model.route", []byte(`{"RequestedModel":"claude-sonnet-5-6"}`))
 	if err != nil || len(raw) == 0 {
 		t.Fatal("manual route", err)
 	}
@@ -190,7 +190,7 @@ func TestToolRouting(t *testing.T) {
 		{`{"input":[{"role":"user","content":"怎麼看？"},{"type":"function_call","name":"exec_command"},{"type":"function_call_output","output":"review this"}]}`, "gpt-6.3-astra(medium)"},
 		{`{"messages":[{"role":"user","content":"怎麼看？"},{"role":"assistant","tool_calls":[{"function":{"name":"edit_file"}}]},{"role":"tool","content":"規劃"}]}`, "gpt-6.3-astra(medium)"},
 		{`{"messages":[{"role":"user","content":"怎麼看？"},{"role":"assistant","content":[{"type":"tool_use","name":"Write"}]},{"role":"user","content":[{"type":"tool_result","text":"審查"}]}]}`, "gpt-6.3-astra(medium)"},
-		{`{"input":[{"role":"user","content":"怎麼看？"},{"type":"function_call","name":"web_search"},{"type":"function_call_output","output":"部署"}]}`, "gpt-6.1-terra(low)"},
+		{`{"input":[{"role":"user","content":"怎麼看？"},{"type":"function_call","name":"web_search"},{"type":"function_call_output","output":"部署"}]}`, "claude-sonnet-5-6(medium)"},
 		{`{"input":[{"role":"user","content":"/low 修正錯字"},{"type":"custom_tool_call","name":"apply_patch"},{"type":"custom_tool_call_output","output":"OK"}]}`, "gpt-6.3-astra(low)"},
 	} {
 		if got := newRouter().choose(request(tc.body, "test"), c, f); got.TargetModel != tc.model {
@@ -204,7 +204,7 @@ func TestToolRouting(t *testing.T) {
 	}
 	r.choose(request(`{"input":"摘要"}`, "lite"), c, f)
 	got := r.choose(request(`{"input":[{"role":"user","content":"摘要"},{"type":"function_call","name":"apply_patch"},{"type":"function_call_output","output":"OK"}]}`, "lite"), c, f)
-	if !got.Handled || strings.Contains(got.TargetModel, "terra") || strings.Contains(got.TargetModel, "hydrogen") || !strings.HasSuffix(got.TargetModel, "(medium)") {
+	if !got.Handled || strings.Contains(got.TargetModel, "sonnet") || strings.Contains(got.TargetModel, "helium") || !strings.HasSuffix(got.TargetModel, "(medium)") {
 		t.Fatal("work on research-only model", got)
 	}
 }

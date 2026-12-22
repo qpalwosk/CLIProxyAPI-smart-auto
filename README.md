@@ -15,7 +15,7 @@
 | `開始實作登入流程，加上測試` | Medium | 進入開發階段，工具續接通常沿用原模型 |
 | `請審查這次的修改` | XHigh | 針對實際變更做審查 |
 
-一般任務由 Astra、Opus、Neon 處理。`摘要這篇文章` 這類純資料工作也可使用 Terra、Hydrogen。`搜尋並修改程式` 則歸為 Medium 開發任務。分類也參考規劃模式、程式碼區塊、附件、路徑與工具使用情形。
+一般任務由 Astra、Opus 5.6、Neon 處理。`摘要這篇文章` 這類研究摘要使用 Medium，額度平手時優先選用 Sonnet 5.6、Helium。`搜尋並修改程式` 則歸為 Medium 開發任務。分類也參考規劃模式、程式碼區塊、附件、路徑與工具使用情形。
 
 支援 Responses 串流的客戶端會在開頭看到實際選擇，例如 `🧭 Smart Auto → Astra · reasoning: xhigh`。
 
@@ -29,7 +29,7 @@
 - **簡單問題優先黏著**。Low 問題沿用上一個模型，對話不會一直換手。
 - **快重置的額度先用**。5 小時額度剩最後 30 分鐘、每週額度剩最後 6 小時，就優先使用，越早重置越先。
 - **其他情況平均消耗每週額度**。選每週剩餘比例最高者。週額度讀不到時以 50% 參與排序。
-- Antigravity 的 Neon 與 Hydrogen 共用額度，Codex 的 Astra 與 Terra 也共用額度。
+- Claude 的 Opus 5.6 與 Sonnet 5.6 共用額度，Antigravity 的 Neon 與 Helium 共用額度。
 
 只啟用你願意分享對話內容的供應商。
 
@@ -77,7 +77,7 @@ plugins:
       # rank: [reset-soon, week-left, health]       # 自訂判斷順序，會覆蓋 policy
 ```
 
-`rank` 可用的條件有 `low-sticky`（Low 問題沿用上一個模型）、`reset-soon`（快重置）、`week-left`（每週剩餘比例）、`provider-order`（偏好順序）、`lite`（研究摘要優先用 Terra、Hydrogen）、`sticky`（沿用上一個模型）、`health`（近期成功率與速度）。由左到右比較，第一個分出高下的條件決定結果。
+`rank` 可用的條件有 `low-sticky`（Low 問題沿用上一個模型）、`reset-soon`（快重置）、`week-left`（每週剩餘比例）、`provider-order`（偏好順序）、`lite`（研究摘要優先用 Sonnet 5.6、Helium）、`sticky`（沿用上一個模型）、`health`（近期成功率與速度）。由左到右比較，第一個分出高下的條件決定結果。
 
 不論哪種策略，工具執行到一半都會固定原模型，用完的額度一律排除。設定寫錯（例如策略名稱拼錯，或用了 `preferred` 卻沒填 `provider-order`）時沿用上一個有效策略，紀錄會出現 `smart-auto config ignored` 和原因。目前生效的策略會以 `smart-auto policy=...` 寫進紀錄。
 

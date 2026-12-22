@@ -4,7 +4,7 @@
 <text x="28" y="70" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="start">數字取自實際額度面板，右側結果由調度程式測試確認</text>
 <rect x="28" y="92" width="540" height="160" rx="12" fill="#171b23" stroke="#ef4444" stroke-opacity="0.55"/>
 <text x="46" y="122" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Codex</text>
-<text x="550" y="122" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Astra · Terra</text>
+<text x="550" y="122" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Astra</text>
 <text x="46" y="156" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 小時</text>
 <rect x="112" y="144" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="144" width="18.0" height="14" rx="7" fill="#ef4444"/>
@@ -19,7 +19,7 @@
 <text x="58" y="231" font-size="13" fill="#ef4444" font-weight="bold" text-anchor="start">5 小時低於 10%，暫時排除</text>
 <rect x="28" y="264" width="540" height="160" rx="12" fill="#171b23" stroke="#22c55e" stroke-opacity="0.55"/>
 <text x="46" y="294" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Claude</text>
-<text x="550" y="294" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Opus 5.5</text>
+<text x="550" y="294" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Opus 5.6 · Sonnet 5.6 共用</text>
 <text x="46" y="328" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 小時</text>
 <rect x="112" y="316" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="316" width="194.0" height="14" rx="7" fill="#22c55e"/>
@@ -34,7 +34,7 @@
 <text x="58" y="403" font-size="13" fill="#22c55e" font-weight="bold" text-anchor="start">可用且週剩最多，優先使用</text>
 <rect x="28" y="436" width="540" height="160" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
 <text x="46" y="466" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Antigravity</text>
-<text x="550" y="466" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Neon · Hydrogen 共用</text>
+<text x="550" y="466" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Neon · Helium 共用</text>
 <text x="46" y="500" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 小時</text>
 <rect x="112" y="488" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="488" width="200.0" height="14" rx="7" fill="#22c55e"/>
@@ -71,8 +71,8 @@
 <text x="606" y="410" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">同上，Codex 仍排除</text>
 <text x="606" y="444" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">研究摘要</text>
 <rect x="904" y="428" width="90" height="24" rx="12" fill="#d97757"/>
-<text x="949" y="445" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
-<text x="606" y="466" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Terra 同在 Codex，一起排除</text>
+<text x="949" y="445" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Sonnet</text>
+<text x="606" y="466" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Claude 週剩較多，研究摘要優先用 Sonnet</text>
 <rect x="588" y="504" width="424" height="164" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
 <text x="606" y="534" font-size="15" fill="#fbbf24" font-weight="bold" text-anchor="start">若 Gemini 每週額度剩不到 6 小時就重置</text>
 <text x="606" y="570" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low、Medium、XHigh</text>
@@ -80,7 +80,7 @@
 <text x="949" y="571" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Neon</text>
 <text x="606" y="606" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">研究摘要</text>
 <rect x="904" y="590" width="90" height="24" rx="12" fill="#7aa7ff"/>
-<text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Hydrogen</text>
+<text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Helium</text>
 <text x="606" y="644" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">快重置的額度先用掉，避免浪費</text>
 <text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">預設 balanced 策略  ① Low 黏著  ② 快重置（5 小時剩 30 分、每週剩 6 小時）  ③ 每週剩餘比例高者  ·  用完或低於 10% 先排除</text>
 </svg>

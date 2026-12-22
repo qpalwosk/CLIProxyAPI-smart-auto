@@ -37,11 +37,11 @@ skipped. Tool output text does not set the tier.
 - Plan mode and `smart-review` select XHigh. In normal mode, a leading `/low`,
   `/mid`, `/medium` or `/xhigh` selects the tier. `[plan]` and `[review]` also
   request XHigh. The client must forward these prefixes as message text.
-- Short questions and light tasks use Low. Development and ambiguous requests
-  default to Medium. Recognized edits and shell calls promote automatic Low
-  to Medium on the following tool round. An explicit `/low` stays Low.
-- Astra, Opus and Neon handle general tasks. Terra and Hydrogen are eligible
-  for research and summaries. These two win research ties after quota ranking. Web tools alone can identify a light research turn. The plugin
+- Short questions and light edits use Low. Development, research summaries, and ambiguous requests
+  default to Medium. Recognized edits and shell calls promote automatic Low or research turns
+  to Medium work on the following tool round. An explicit `/low` stays Low.
+- Astra, Opus 5.6 and Neon handle general tasks. Sonnet 5.6 and Helium are eligible
+  for research and summaries. These two win research ties after quota ranking. Web tools alone can identify a research turn. The plugin
   sees tool history only after the call and cannot enforce tool permissions.
 
 Only available credentials and registered models participate. A stable
@@ -64,7 +64,7 @@ A 429 or 5xx suppresses the affected model for 30 seconds.
 Codex and Claude quota comes from primary/secondary and 5h/7d response
 headers. Every five minutes the plugin runs `~/.local/bin/agy login --status`
 and `agy usage --json`. Only the matching OAuth account receives the Gemini
-quota. Both Neon and Hydrogen share both Gemini windows. Missing windows never count as full.
+quota. Both Neon and Helium share both Gemini windows, and Opus 5.6 and Sonnet 5.6 share both Claude windows. Missing windows never count as full.
 The host still selects the actual account.
 Readings expire after 15 minutes or at each window’s reported reset,
 whichever comes first. Failed polls leave the previous expiry unchanged.

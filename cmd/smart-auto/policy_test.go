@@ -60,20 +60,20 @@ func TestPoliciesChooseDifferently(t *testing.T) {
 	const dev, quick = "實作功能", "what is HTTP?"
 	for _, tc := range []struct{ config, previous, input, want string }{
 		// The README policy table. Every row starts after an Opus turn.
-		{"", "claude-opus-5-5", dev, "gemini-4-neon-xhigh(medium)"},
-		{"", "claude-opus-5-5", quick, "claude-opus-5-5(low)"},
-		{"policy: reset-first", "claude-opus-5-5", dev, "gemini-4-neon-xhigh(medium)"},
-		{"policy: reset-first", "claude-opus-5-5", quick, "gemini-4-neon-xhigh(low)"},
-		{"policy: sticky", "claude-opus-5-5", dev, "claude-opus-5-5(medium)"},
-		{"policy: sticky", "claude-opus-5-5", quick, "claude-opus-5-5(low)"},
-		{"policy: even", "claude-opus-5-5", dev, "gpt-6.3-astra(medium)"},
-		{"policy: even", "claude-opus-5-5", quick, "gpt-6.3-astra(low)"},
-		{"policy: preferred\nprovider-order: [claude]", "claude-opus-5-5", dev, "claude-opus-5-5(medium)"},
-		{"policy: preferred\nprovider-order: [claude]", "claude-opus-5-5", quick, "claude-opus-5-5(low)"},
+		{"", "claude-opus-5-6", dev, "gemini-4-neon-xhigh(medium)"},
+		{"", "claude-opus-5-6", quick, "claude-opus-5-6(low)"},
+		{"policy: reset-first", "claude-opus-5-6", dev, "gemini-4-neon-xhigh(medium)"},
+		{"policy: reset-first", "claude-opus-5-6", quick, "gemini-4-neon-xhigh(low)"},
+		{"policy: sticky", "claude-opus-5-6", dev, "claude-opus-5-6(medium)"},
+		{"policy: sticky", "claude-opus-5-6", quick, "claude-opus-5-6(low)"},
+		{"policy: even", "claude-opus-5-6", dev, "gpt-6.3-astra(medium)"},
+		{"policy: even", "claude-opus-5-6", quick, "gpt-6.3-astra(low)"},
+		{"policy: preferred\nprovider-order: [claude]", "claude-opus-5-6", dev, "claude-opus-5-6(medium)"},
+		{"policy: preferred\nprovider-order: [claude]", "claude-opus-5-6", quick, "claude-opus-5-6(low)"},
 		// Extra settings.
-		{"policy: preferred\nprovider-order: [claude]", "", dev, "claude-opus-5-5(medium)"},
+		{"policy: preferred\nprovider-order: [claude]", "", dev, "claude-opus-5-6(medium)"},
 		{"exclude-providers: [antigravity]", "", dev, "gpt-6.3-astra(medium)"},
-		{"rank: [week-left]\nexclude-providers: [codex]", "", dev, "claude-opus-5-5(medium)"},
+		{"rank: [week-left]\nexclude-providers: [codex]", "", dev, "claude-opus-5-6(medium)"},
 	} {
 		c, f := fixture()
 		r := newRouter()
@@ -97,7 +97,7 @@ func TestPoliciesChooseDifferently(t *testing.T) {
 
 func TestReservePercent(t *testing.T) {
 	now := time.Now()
-	for config, want := range map[string]string{"policy: even": "claude-opus-5-5(medium)", "policy: even\nreserve-percent: 5": "gpt-6.3-astra(medium)"} {
+	for config, want := range map[string]string{"policy: even": "claude-opus-5-6(medium)", "policy: even\nreserve-percent: 5": "gpt-6.3-astra(medium)"} {
 		c, f := fixture()
 		r := newRouter()
 		r.configure([]byte(config + "\nexclude-providers: [antigravity]"))

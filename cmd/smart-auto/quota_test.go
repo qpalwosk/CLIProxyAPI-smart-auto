@@ -69,16 +69,16 @@ func TestQuotaPanelExample(t *testing.T) {
 		name, previous, input, want string
 		geminiWeekReset             time.Duration
 	}{
-		{"low new turn", "", "what is HTTP?", "claude-opus-5-5(low)", 12*time.Hour + 11*time.Minute},
+		{"low new turn", "", "what is HTTP?", "claude-opus-5-6(low)", 12*time.Hour + 11*time.Minute},
 		{"low continues astra", "gpt-6.3-astra", "what is HTTP?", "gpt-6.3-astra(low)", 12*time.Hour + 11*time.Minute},
 		{"low continues neon", "gemini-4-neon-xhigh", "what is HTTP?", "gemini-4-neon-xhigh(low)", 12*time.Hour + 11*time.Minute},
-		{"medium", "", "實作功能", "claude-opus-5-5(medium)", 12*time.Hour + 11*time.Minute},
-		{"xhigh", "", "規劃架構", "claude-opus-5-5(xhigh)", 12*time.Hour + 11*time.Minute},
-		{"research", "", "爬文 Go 1.26 新功能", "claude-opus-5-5(low)", 12*time.Hour + 11*time.Minute},
+		{"medium", "", "實作功能", "claude-opus-5-6(medium)", 12*time.Hour + 11*time.Minute},
+		{"xhigh", "", "規劃架構", "claude-opus-5-6(xhigh)", 12*time.Hour + 11*time.Minute},
+		{"research", "", "爬文 Go 1.26 新功能", "claude-sonnet-5-6(medium)", 12*time.Hour + 11*time.Minute},
 		{"low near gemini reset", "", "what is HTTP?", "gemini-4-neon-xhigh(low)", 5 * time.Hour},
 		{"medium near gemini reset", "", "實作功能", "gemini-4-neon-xhigh(medium)", 5 * time.Hour},
 		{"xhigh near gemini reset", "", "規劃架構", "gemini-4-neon-xhigh(xhigh)", 5 * time.Hour},
-		{"research near gemini reset", "", "爬文 Go 1.26 新功能", "gemini-4-hydrogen-xhigh(low)", 5 * time.Hour},
+		{"research near gemini reset", "", "爬文 Go 1.26 新功能", "gemini-helium-xhigh(medium)", 5 * time.Hour},
 	} {
 		c, f := fixture()
 		r := newRouter()

@@ -30,7 +30,7 @@ func smartAutoRouteLabel(model string) string {
 		id, effort = model[:open], model[open+1:len(model)-1]
 	}
 	name := id
-	for _, nick := range []string{"astra", "opus", "neon", "terra", "hydrogen", "sonnet", "haiku", "fable"} {
+	for _, nick := range []string{"astra", "opus", "neon", "terra", "helium", "hydrogen", "sonnet", "haiku", "fable"} {
 		if strings.Contains(strings.ToLower(id), nick) {
 			// The model ID may contain a tier word such as "xhigh"; show only the
 			// nickname so the effort below is the single source of truth.

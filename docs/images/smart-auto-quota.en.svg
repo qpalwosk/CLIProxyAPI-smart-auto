@@ -4,7 +4,7 @@
 <text x="28" y="70" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="start">Numbers come from a real quota panel. The picks on the right are verified by the router tests.</text>
 <rect x="28" y="92" width="540" height="160" rx="12" fill="#171b23" stroke="#ef4444" stroke-opacity="0.55"/>
 <text x="46" y="122" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Codex</text>
-<text x="550" y="122" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Astra · Terra</text>
+<text x="550" y="122" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Astra</text>
 <text x="46" y="156" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
 <rect x="112" y="144" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="144" width="18.0" height="14" rx="7" fill="#ef4444"/>
@@ -19,7 +19,7 @@
 <text x="58" y="231" font-size="13" fill="#ef4444" font-weight="bold" text-anchor="start">Below 10% in 5h window, skipped for now</text>
 <rect x="28" y="264" width="540" height="160" rx="12" fill="#171b23" stroke="#22c55e" stroke-opacity="0.55"/>
 <text x="46" y="294" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Claude</text>
-<text x="550" y="294" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Opus 5.5</text>
+<text x="550" y="294" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Opus 5.6 · Sonnet 5.6 share quota</text>
 <text x="46" y="328" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
 <rect x="112" y="316" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="316" width="194.0" height="14" rx="7" fill="#22c55e"/>
@@ -34,7 +34,7 @@
 <text x="58" y="403" font-size="13" fill="#22c55e" font-weight="bold" text-anchor="start">Most weekly quota left, used first</text>
 <rect x="28" y="436" width="540" height="160" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
 <text x="46" y="466" font-size="18" fill="#ffffff" font-weight="bold" text-anchor="start">Antigravity</text>
-<text x="550" y="466" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Neon · Hydrogen share quota</text>
+<text x="550" y="466" font-size="13" fill="#9ca3af" font-weight="normal" text-anchor="end">Neon · Helium share quota</text>
 <text x="46" y="500" font-size="13" fill="#cbd5e1" font-weight="normal" text-anchor="start">5 hours</text>
 <rect x="112" y="488" width="200" height="14" rx="7" fill="#2a303b"/>
 <rect x="112" y="488" width="200.0" height="14" rx="7" fill="#22c55e"/>
@@ -71,8 +71,8 @@
 <text x="606" y="410" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Same reason, Codex still skipped</text>
 <text x="606" y="444" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Research summary</text>
 <rect x="904" y="428" width="90" height="24" rx="12" fill="#d97757"/>
-<text x="949" y="445" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Opus</text>
-<text x="606" y="466" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Terra shares Codex quota, also skipped</text>
+<text x="949" y="445" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Sonnet</text>
+<text x="606" y="466" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Claude has more weekly quota; research prefers Sonnet</text>
 <rect x="588" y="504" width="424" height="164" rx="12" fill="#171b23" stroke="#f59e0b" stroke-opacity="0.55"/>
 <text x="606" y="534" font-size="15" fill="#fbbf24" font-weight="bold" text-anchor="start">If Gemini weekly quota resets within 6 hours</text>
 <text x="606" y="570" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Low, Medium, XHigh</text>
@@ -80,7 +80,7 @@
 <text x="949" y="571" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Neon</text>
 <text x="606" y="606" font-size="14" fill="#e5e7eb" font-weight="normal" text-anchor="start">Research summary</text>
 <rect x="904" y="590" width="90" height="24" rx="12" fill="#7aa7ff"/>
-<text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Hydrogen</text>
+<text x="949" y="607" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">Helium</text>
 <text x="606" y="644" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Quota that is about to reset gets used first</text>
 <text x="28" y="700" font-size="12" fill="#9ca3af" font-weight="normal" text-anchor="start">Default balanced policy  ① Low affinity  ② Reset soon (last 30 min of 5h, last 6h of week)  ③ Highest weekly remaining  ·  Empty or below 10% is skipped</text>
 </svg>
